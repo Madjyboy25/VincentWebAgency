@@ -1,0 +1,5 @@
+{
+  "installCommand": "cd vincent-digital-solution && npm install",
+  "buildCommand": "cd vincent-digital-solution && npm run build",
+  "outputDirectory": "vincent-digital-solution/dist"
+}
