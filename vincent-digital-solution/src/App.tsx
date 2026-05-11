@@ -731,9 +731,9 @@ export default function App() {
       >
         <div className="flex items-center gap-2 md:gap-3">
           <img 
-            src={vincentLogo} 
-            alt="Vincent Digital Solution Logo" 
-            className="w-8 h-8 md:w-10 md:h-10 object-contain rounded-lg shadow-sm"
+            src={vincentLogo}
+            alt="Vincent Digital Solution Logo"
+            className="h-9 w-auto max-w-[min(200px,42vw)] md:h-11 md:max-w-[240px] object-contain object-left shrink-0"
             referrerPolicy="no-referrer"
           />
           <div className="flex flex-col md:flex-row md:items-center leading-tight md:gap-1.5">
@@ -1172,9 +1172,9 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200 px-8 py-6 flex flex-col md:flex-row justify-between items-center gap-6 shrink-0 mt-8">
         <div className="flex items-center gap-3">
           <img 
-            src={vincentLogo} 
-            alt="Vincent Digital Solution Logo" 
-            className="w-6 h-6 object-contain rounded shadow-sm"
+            src={vincentLogo}
+            alt="Vincent Digital Solution Logo"
+            className="h-7 w-auto max-w-[140px] object-contain object-left shrink-0 opacity-90"
             referrerPolicy="no-referrer"
           />
           <span className="text-xs font-extrabold text-blue-950 uppercase tracking-widest">Vincent Digital</span>
