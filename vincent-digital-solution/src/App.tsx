@@ -37,6 +37,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import vincentLogo from './assets/VincentDigital.png';
 
 const colors = {
   dark: '#0f172a', // Slate 900
@@ -730,7 +731,7 @@ export default function App() {
       >
         <div className="flex items-center gap-2 md:gap-3">
           <img 
-            src="/VincentDigital.png" 
+            src={vincentLogo} 
             alt="Vincent Digital Solution Logo" 
             className="w-8 h-8 md:w-10 md:h-10 object-contain rounded-lg shadow-sm"
             referrerPolicy="no-referrer"
@@ -816,9 +817,9 @@ export default function App() {
 
       <main className="flex-grow p-4 lg:p-6">
         {currentView === 'landing' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
-            {/* HERO SECTION - Left Column on Desktop */}
-            <div className="lg:col-span-5 flex flex-col justify-center bg-blue-950 rounded-[2.5rem] p-8 md:p-12 text-white relative overflow-hidden min-h-[400px] lg:min-h-full">
+          <div className="flex flex-col gap-4 lg:gap-6">
+            {/* HERO SECTION - full width on desktop (stacked above bento, same order as mobile) */}
+            <div className="w-full flex flex-col justify-center bg-blue-950 rounded-[2.5rem] p-8 md:p-12 text-white relative overflow-hidden min-h-[400px] lg:min-h-0">
               <div className="absolute top-0 right-0 w-64 h-64 bg-blue-900 rounded-full -mr-20 -mt-20 opacity-30 blur-3xl"></div>
               <div className="absolute bottom-0 left-0 w-48 h-48 bg-orange-500/10 rounded-full -ml-16 -mb-16 opacity-30 blur-2xl"></div>
               
@@ -868,8 +869,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* BENTO GRID - Right side on Desktop */}
-            <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 lg:grid-rows-2 lg:grid-cols-2 gap-4 lg:gap-6">
+            {/* BENTO GRID - below hero on all breakpoints */}
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-rows-2 lg:grid-cols-2 gap-4 lg:gap-6">
               
               {/* WHAT WE DO (Services) */}
               <div id="services" className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col justify-between group">
@@ -1171,7 +1172,7 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200 px-8 py-6 flex flex-col md:flex-row justify-between items-center gap-6 shrink-0 mt-8">
         <div className="flex items-center gap-3">
           <img 
-            src="/VincentDigital.png" 
+            src={vincentLogo} 
             alt="Vincent Digital Solution Logo" 
             className="w-6 h-6 object-contain rounded shadow-sm"
             referrerPolicy="no-referrer"
