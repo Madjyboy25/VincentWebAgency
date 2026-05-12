@@ -452,7 +452,8 @@ export default function App() {
                       { label: 'Web Design', sub: 'Conversion Optimized' },
                       { label: 'Landing Pages', sub: 'Direct Lead Gen' },
                       { label: 'Google SEO', sub: 'Visibility Boost' },
-                      { label: 'Mobile First', sub: 'Perfect on Phones' }
+                      { label: 'Mobile First', sub: 'Perfect on Phones' },
+                      { label: 'HVAC', sub: 'Heating & Cooling' },
                     ].map((s) => (
                       <div key={s.label} className="p-4 bg-slate-50 rounded-2xl hover:bg-blue-50 transition-colors border border-transparent hover:border-blue-100 cursor-default">
                         <div className="text-blue-900 mb-1 font-extrabold text-sm">{s.label}</div>
@@ -616,6 +617,7 @@ export default function App() {
                           <option value="Restaurant Website" className="bg-slate-900 text-white">Restaurant Website</option>
                           <option value="Auto Repair Website" className="bg-slate-900 text-white">Auto Repair Website</option>
                           <option value="Construction Business Website" className="bg-slate-900 text-white">Construction Business Website</option>
+                          <option value="HVAC Website" className="bg-slate-900 text-white">HVAC Website</option>
                           <option value="High-Converting Landing Page" className="bg-slate-900 text-white">High-Converting Landing Page</option>
                           <option value="Landscaping Website" className="bg-slate-900 text-white">Landscaping Website</option>
                           <option value="Nail Salon Website" className="bg-slate-900 text-white">Nail Salon Website</option>
@@ -683,7 +685,7 @@ export default function App() {
                 <div>
                   <h3 className="text-lg font-extrabold text-blue-900 mb-2">Industries we serve</h3>
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Plumbers, barbers and salons, restaurants, auto repair, construction, landscapers, nail studios,
+                    Plumbers, barbers and salons, restaurants, auto repair, HVAC, construction, landscapers, nail studios,
                     cleaners, and teams that need high-converting landing pages.
                   </p>
                   <Link
