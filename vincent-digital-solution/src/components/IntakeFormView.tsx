@@ -58,11 +58,27 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
   
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [photosNotice, setPhotosNotice] = useState<string | null>(null);
+
+  const MAX_PROJECT_PHOTOS = 5;
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
     const val = type === 'checkbox' ? (e.target as HTMLInputElement).checked : value;
     setFormData((prev: any) => ({ ...prev, [name]: val }));
+  };
+
+  const handlePhotosChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    setPhotosNotice(null);
+    if (!input.files) return;
+    if (input.files.length <= MAX_PROJECT_PHOTOS) return;
+    const dt = new DataTransfer();
+    for (let i = 0; i < MAX_PROJECT_PHOTOS; i++) {
+      dt.items.add(input.files[i]);
+    }
+    input.files = dt.files;
+    setPhotosNotice(`Maximum ${MAX_PROJECT_PHOTOS} photos. Extra files were not included.`);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -98,7 +114,8 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
     }
     
     if (photosInput && photosInput.files) {
-      for (let i = 0; i < photosInput.files.length; i++) {
+      const n = Math.min(photosInput.files.length, MAX_PROJECT_PHOTOS);
+      for (let i = 0; i < n; i++) {
         data.append(`photo_${i + 1}`, photosInput.files[i]);
       }
     }
@@ -329,14 +346,22 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
                 <div className="p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center text-center">
                   <Image size={32} className="text-slate-300 mb-4" />
                   <div className="text-sm font-bold text-blue-950 mb-1">Work/Project Photos</div>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase mb-4">Up to 5 images recommended</p>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase mb-4">
+                    Up to {MAX_PROJECT_PHOTOS} images (JPG, PNG, WebP)
+                  </p>
                   <input 
                     name="photos"
                     type="file" 
                     multiple
                     accept="image/*"
+                    onChange={handlePhotosChange}
                     className="block w-full text-[10px] text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
                   />
+                  {photosNotice ? (
+                    <p className="text-[10px] font-bold text-orange-600 mt-3" role="status">
+                      {photosNotice}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </div>
