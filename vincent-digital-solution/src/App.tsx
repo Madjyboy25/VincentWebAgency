@@ -4,18 +4,20 @@
  */
 
 import { useState, useEffect, ReactNode, useRef, ChangeEvent, FormEvent } from 'react';
-import { 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Globe, 
-  Layout, 
-  Target, 
-  Smartphone, 
-  CheckCircle, 
-  MessageSquare, 
-  Menu, 
-  X, 
+import { Link, useLocation, useNavigate, Navigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import {
+  Phone,
+  Mail,
+  MapPin,
+  Globe,
+  Layout,
+  Target,
+  Smartphone,
+  CheckCircle,
+  MessageSquare,
+  Menu,
+  X,
   ArrowRight,
   Monitor,
   Search,
@@ -23,21 +25,13 @@ import {
   Facebook,
   Linkedin,
   ChevronDown,
-  Droplets,
-  Scissors,
-  Utensils,
-  Wrench,
-  HardHat,
-  MousePointer2,
-  Leaf,
-  Sparkles,
-  Eraser,
-  Upload,
-  Image,
-  ArrowLeft
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import vincentLogo from './assets/VincentDigital.png';
+import IntakeFormView from './components/IntakeFormView';
+import { categories, getCategoryBySlug, isIndustrySlug } from './data/categories';
+import { PageSeo } from './seo/PageSeo';
+import { getMapsEmbedUrl, getServiceArea, getSiteUrl, SITE_NAME } from './seo/site';
 
 const colors = {
   dark: '#0f172a', // Slate 900
@@ -83,509 +77,18 @@ const FeatureItem = ({ text }: { text: string }) => (
   </div>
 );
 
-const IntakeFormView = ({ categories, selectedCategory, setSelectedCategory }: { 
-  categories: any[], 
-  selectedCategory: string | null, 
-  setSelectedCategory: (id: string | null) => void 
-}) => {
-  const [formData, setFormData] = useState<any>({
-    businessName: '',
-    ownerName: '',
-    phone: '',
-    email: '',
-    businessAddress: '',
-    serviceArea: '',
-    businessDescription: '',
-    socialMedia: '',
-    existingWebsite: '',
-    additionalNotes: '',
-    // Category specific
-    services: '',
-    emergencyOption: false,
-    quoteBookingPreference: '',
-    pricing: '',
-    bookingSystem: '',
-    staff: '',
-    menuUpload: '',
-    reservations: false,
-    orderingOption: '',
-    towing: false,
-    certifications: '',
-    quoteRequest: false,
-    siteVisits: false,
-    projects: '',
-    campaignGoal: '',
-    targetAudience: '',
-    brandAssets: '',
-    seasonalWork: '',
-    projectPhotos: '',
-    cleaningType: '',
-    recurringService: false,
-  });
-  
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value, type } = e.target;
-    const val = type === 'checkbox' ? (e.target as HTMLInputElement).checked : value;
-    setFormData((prev: any) => ({ ...prev, [name]: val }));
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Replace with your Formspree ID. You can sign up at formspree.io 
-    // with the unique ID they give you for your form.
-    const FORMSPREE_ID = "xlgzzrbv"; 
-    
-    // Create FormData for submission (supports file uploads better than JSON)
-    const data = new FormData();
-    
-    // Add business category
-    data.append('business_category', selectedCategory || 'unknown');
-    
-    // Append all text fields
-    Object.keys(formData).forEach(key => {
-      if (typeof formData[key] === 'boolean') {
-        data.append(key, formData[key] ? 'Yes' : 'No');
-      } else if (formData[key] !== undefined && formData[key] !== null && formData[key] !== '') {
-        data.append(key, formData[key]);
-      }
-    });
-
-    // Capture file inputs
-    const formElement = e.target as HTMLFormElement;
-    const logoInput = formElement.querySelector('input[name="logo"]') as HTMLInputElement;
-    const photosInput = formElement.querySelector('input[name="photos"]') as HTMLInputElement;
-
-    if (logoInput && logoInput.files && logoInput.files[0]) {
-      data.append('logo', logoInput.files[0]);
-    }
-    
-    if (photosInput && photosInput.files) {
-      for (let i = 0; i < photosInput.files.length; i++) {
-        data.append(`photo_${i + 1}`, photosInput.files[i]);
-      }
-    }
-
-    try {
-      const response = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
-        method: "POST",
-        body: data,
-        headers: {
-          'Accept': 'application/json'
-        }
-      });
-
-      if (response.ok) {
-        setIsSubmitted(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        const errorData = await response.json();
-        const errorMessage = errorData.errors ? errorData.errors.map((err: any) => err.message).join(', ') : "Submission failed";
-        alert(`Issue: ${errorMessage}. Please check if your Formspree form is confirmed.`);
-      }
-    } catch (error) {
-      console.error("Submission error:", error);
-      alert("Network error. Please check your connection or Formspree status.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  if (isSubmitted) {
-    return (
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="max-w-2xl mx-auto py-20 text-center"
-      >
-        <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-8">
-          <CheckCircle size={40} />
-        </div>
-        <h2 className="text-3xl font-extrabold text-blue-950 mb-4 font-display">Submission Successful!</h2>
-        <p className="text-slate-600 font-bold mb-10 leading-relaxed">
-          Thank you for submitting your information. We will review your request and contact you shortly about your website project.
-        </p>
-        <button 
-          onClick={() => {
-            setIsSubmitted(false);
-            setSelectedCategory(null);
-          }}
-          className="px-8 py-3 bg-blue-900 text-white font-extrabold rounded-xl uppercase tracking-widest text-sm"
-        >
-          Back to Categories
-        </button>
-      </motion.div>
-    );
-  }
-
-  return (
-    <div className="max-w-6xl mx-auto py-8">
-      {!selectedCategory ? (
-        <div className="space-y-12">
-          <div className="text-center">
-            <h2 className="text-3xl md:text-5xl font-extrabold text-blue-950 font-display mb-4">Start Your <span className="text-orange-500">Website Request</span></h2>
-            <p className="text-slate-500 font-bold text-lg">Select your business category to begin the onboarding process.</p>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {categories.map((cat) => (
-              <motion.button
-                key={cat.id}
-                whileHover={{ y: -5, scale: 1.02 }}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`p-8 rounded-[2rem] border border-slate-100 shadow-sm bg-white text-left group transition-all hover:shadow-xl hover:border-blue-100`}
-              >
-                <div className={`w-14 h-14 ${cat.bg} ${cat.color} rounded-2xl flex items-center justify-center mb-6 shadow-sm group-hover:scale-110 transition-transform`}>
-                  <cat.icon size={28} />
-                </div>
-                <h3 className="text-xl font-extrabold text-blue-950 mb-2 font-display">{cat.name}</h3>
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                  Start Form <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                </div>
-              </motion.button>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <motion.div 
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="bg-white rounded-[2.5rem] border border-slate-100 shadow-xl overflow-hidden max-w-4xl mx-auto"
-        >
-          <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-            <button 
-              onClick={() => setSelectedCategory(null)}
-              className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-blue-600 flex items-center gap-2 transition-colors"
-            >
-              <ArrowLeft size={14} /> Back to Categories
-            </button>
-            <div className="text-[10px] font-black text-blue-900 uppercase tracking-widest">
-              Category: {categories.find(c => c.id === selectedCategory)?.name}
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-8 md:p-12 space-y-10 focus-within:ring-0">
-            {/* Common Required Info */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 border-l-4 border-orange-500 pl-4">
-                <span className="text-[10px] font-black text-orange-500 uppercase tracking-widest">Step 1</span>
-                <h3 className="text-xl font-extrabold text-blue-950 font-display">Business Essentials</h3>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Business Name *</label>
-                  <input 
-                    name="businessName"
-                    required
-                    value={formData.businessName}
-                    onChange={handleInputChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
-                    placeholder="Enter official business name"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Owner Name *</label>
-                  <input 
-                    name="ownerName"
-                    required
-                    value={formData.ownerName}
-                    onChange={handleInputChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
-                    placeholder="Full name of owner"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Phone Number *</label>
-                  <input 
-                    type="tel"
-                    name="phone"
-                    required
-                    value={formData.phone}
-                    onChange={handleInputChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
-                    placeholder="Best contact number"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Email Address *</label>
-                  <input 
-                    type="email"
-                    name="email"
-                    required
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
-                    placeholder="Work or business email"
-                  />
-                </div>
-                {selectedCategory !== 'landing-pages' && (
-                  <div className="space-y-2 md:col-span-2">
-                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Business Address (Optional)</label>
-                    <input 
-                      name="businessAddress"
-                      value={formData.businessAddress}
-                      onChange={handleInputChange}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
-                      placeholder="Physical shop or office location"
-                    />
-                  </div>
-                )}
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Service Area *</label>
-                  <input 
-                    name="serviceArea"
-                    required
-                    value={formData.serviceArea}
-                    onChange={handleInputChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
-                    placeholder="Cities or regions you cover"
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Short Business Description *</label>
-                  <textarea 
-                    name="businessDescription"
-                    required
-                    rows={3}
-                    value={formData.businessDescription}
-                    onChange={handleInputChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
-                    placeholder="What do you do? What makes you special?"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Assets */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 border-l-4 border-blue-600 pl-4">
-                <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Step 2</span>
-                <h3 className="text-xl font-extrabold text-blue-950 font-display">Brand Assets</h3>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center text-center">
-                  <Upload size={32} className="text-slate-300 mb-4" />
-                  <div className="text-sm font-bold text-blue-950 mb-1">Upload Business Logo</div>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase mb-4">PNG, JPG, SVG Preferred</p>
-                  <input 
-                    name="logo"
-                    type="file" 
-                    accept="image/*"
-                    className="block w-full text-[10px] text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
-                  />
-                </div>
-                <div className="p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center text-center">
-                  <Image size={32} className="text-slate-300 mb-4" />
-                  <div className="text-sm font-bold text-blue-950 mb-1">Work/Project Photos</div>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase mb-4">Up to 5 images recommended</p>
-                  <input 
-                    name="photos"
-                    type="file" 
-                    multiple
-                    accept="image/*"
-                    className="block w-full text-[10px] text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Category Specific Logic */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 border-l-4 border-orange-500 pl-4">
-                <span className="text-[10px] font-black text-orange-500 uppercase tracking-widest">Step 3</span>
-                <h3 className="text-xl font-extrabold text-blue-950 font-display">Service Specifics</h3>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                {selectedCategory === 'plumbers' && (
-                  <>
-                    <div className="space-y-2 md:col-span-2">
-                      <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Services Offered</label>
-                      <input name="services" value={formData.services} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="E.g. Drain cleaning, pipe repair, boiler installation" />
-                    </div>
-                    <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl">
-                      <input type="checkbox" name="emergencyOption" checked={formData.emergencyOption} onChange={handleInputChange} className="w-4 h-4 text-blue-600 rounded" />
-                      <label className="text-xs font-bold text-blue-900">Do you offer 24/7 emergency service?</label>
-                    </div>
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Preference</label>
-                        <select name="quoteBookingPreference" value={formData.quoteBookingPreference} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold">
-                            <option value="">Select preference</option>
-                            <option value="quote">Free Estimates</option>
-                            <option value="booking">Online Booking</option>
-                        </select>
-                    </div>
-                  </>
-                )}
-
-                {selectedCategory === 'barbers' && (
-                  <>
-                    <div className="space-y-2 md:col-span-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Services & Pricing</label>
-                        <textarea name="services" placeholder="Haircuts, Beard trims, Shaves (Include pricing if possible)" rows={3} value={formData.services} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Booking System</label>
-                        <input name="bookingSystem" placeholder="E.g. Booksy, Squire, or None" value={formData.bookingSystem} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Staff Members</label>
-                        <input name="staff" placeholder="Names of barbers" value={formData.staff} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                  </>
-                )}
-
-                {selectedCategory === 'restaurants' && (
-                  <>
-                    <div className="space-y-2 md:col-span-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Ordering / Reservations</label>
-                        <div className="flex flex-wrap gap-4">
-                            <div className="flex items-center gap-2">
-                                <input type="checkbox" name="reservations" checked={formData.reservations} onChange={handleInputChange} />
-                                <span className="text-xs font-bold">Accept Reservations</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold">Online Ordering:</span>
-                                <input name="orderingOption" placeholder="E.g. UberEats, DoorDash, Direct" value={formData.orderingOption} onChange={handleInputChange} className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1 text-xs" />
-                            </div>
-                        </div>
-                    </div>
-                    <div className="space-y-2 md:col-span-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Menu Upload URL (or type below)</label>
-                        <textarea name="menuUpload" placeholder="Paster your menu items here..." rows={4} value={formData.menuUpload} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                  </>
-                )}
-
-                {selectedCategory === 'auto-repair' && (
-                  <>
-                    <div className="space-y-2 md:col-span-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Certifications & Expertise</label>
-                        <input name="certifications" placeholder="E.g. ASE Certified, Brake Specialist" value={formData.certifications} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                    <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl">
-                      <input type="checkbox" name="towing" checked={formData.towing} onChange={handleInputChange} />
-                      <label className="text-xs font-bold text-blue-900">Do you offer towing services?</label>
-                    </div>
-                  </>
-                )}
-
-                {selectedCategory === 'construction' && (
-                  <>
-                    <div className="space-y-2 md:col-span-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Recent Projects Info</label>
-                        <textarea name="projects" placeholder="Describe 2-3 recent successful projects..." rows={3} value={formData.projects} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                    <div className="flex flex-wrap gap-4">
-                        <div className="flex items-center gap-2">
-                            <input type="checkbox" name="quoteRequest" checked={formData.quoteRequest} onChange={handleInputChange} />
-                            <span className="text-xs font-bold">Need Quote Tool?</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <input type="checkbox" name="siteVisits" checked={formData.siteVisits} onChange={handleInputChange} />
-                            <span className="text-xs font-bold">Offer Site Visits?</span>
-                        </div>
-                    </div>
-                  </>
-                )}
-
-                {selectedCategory === 'landing-pages' && (
-                  <>
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Campaign Goal</label>
-                        <input name="campaignGoal" placeholder="E.g. Sales, Email signups, Booking" value={formData.campaignGoal} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Target Audience</label>
-                        <input name="targetAudience" placeholder="Who are you targeting?" value={formData.targetAudience} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                    <div className="space-y-2 md:col-span-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">List Brand Assets Needed</label>
-                        <textarea name="brandAssets" placeholder="E.g. Logo design, Copywriting, Video..." rows={2} value={formData.brandAssets} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                  </>
-                )}
-
-                {selectedCategory === 'landscaping' && (
-                  <>
-                    <div className="space-y-2 md:col-span-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Services Offered</label>
-                        <input name="services" placeholder="Mowing, Hardscaping, Design, Irrigation..." value={formData.services} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Seasonal Work</label>
-                        <input name="seasonalWork" placeholder="Snow removal, Spring cleanup..." value={formData.seasonalWork} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" />
-                    </div>
-                  </>
-                )}
-
-                {selectedCategory === 'cleaners' && (
-                  <>
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Cleaning Type</label>
-                        <select name="cleaningType" value={formData.cleaningType} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold">
-                            <option value="">Select type</option>
-                            <option value="residential">Residential</option>
-                            <option value="commercial">Commercial</option>
-                            <option value="both">Both</option>
-                        </select>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl">
-                      <input type="checkbox" name="recurringService" checked={formData.recurringService} onChange={handleInputChange} />
-                      <label className="text-xs font-bold text-blue-900">Offer recurring plans?</label>
-                    </div>
-                  </>
-                )}
-
-              </div>
-            </div>
-
-            {/* Step 4: Social & Notes */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 border-l-4 border-blue-600 pl-4">
-                <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Step 4</span>
-                <h3 className="text-xl font-extrabold text-blue-950 font-display">Online Presence & Notes</h3>
-              </div>
-              <div className="grid grid-cols-1 gap-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Social Media Links</label>
-                    <input name="socialMedia" value={formData.socialMedia} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="FB, IG, LinkedIn..." />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Existing Website (If any)</label>
-                    <input name="existingWebsite" value={formData.existingWebsite} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="https://..." />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Additional Notes</label>
-                  <textarea name="additionalNotes" rows={3} value={formData.additionalNotes} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="Anything else we should know?" />
-                </div>
-              </div>
-            </div>
-
-            <button 
-              type="submit" 
-              disabled={isSubmitting}
-              className="w-full py-5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-extrabold rounded-2xl text-lg shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center gap-3 uppercase tracking-widest"
-            >
-              {isSubmitting ? 'Sending Request...' : 'Submit Complete Intake'}
-            </button>
-          </form>
-        </motion.div>
-      )}
-    </div>
-  );
-};
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<'landing' | 'form'>('landing');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const pathname = location.pathname.replace(/\/+$/, '') || '/';
+  const slug = pathname !== '/' ? pathname.replace(/^\//, '') : '';
+  const slugValid = Boolean(slug && isIndustrySlug(slug));
+  const onHome = pathname === '/';
+  const showIntake = pathname === '/form' || slugValid;
+  const intakeCategory = slugValid ? slug : null;
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [formData, setFormData] = useState({
@@ -599,49 +102,47 @@ export default function App() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  const handleNavLinkClick = (link: { name: string, href: string, view?: string }) => {
+  const scrollToHash = (hash: string) => {
+    const id = hash.replace('#', '');
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    });
+  };
+
+  const handleNavLinkClick = (link: { name: string; href: string; to?: string }) => {
     setIsMenuOpen(false);
-    if (link.view && link.view !== currentView) {
-      setCurrentView(link.view as 'landing' | 'form');
-      if (link.view === 'form') {
-        setSelectedCategory(null);
-      }
+    if (link.to) {
+      navigate(link.to);
+      if (link.to === '/') window.scrollTo({ top: 0, behavior: 'smooth' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (link.href === '#') {
+      if (!onHome) navigate('/');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      if (link.href === '#') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (link.href.startsWith('#')) {
+      if (!onHome) {
+        navigate(`/${link.href}`);
+        setTimeout(() => scrollToHash(link.href), 120);
       } else {
-        const id = link.href.replace('#', '');
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+        scrollToHash(link.href);
       }
     }
   };
 
-  const categories = [
-    { id: 'plumbers', name: 'Plumbers', icon: Droplets, color: 'text-blue-500', bg: 'bg-blue-50' },
-    { id: 'barbers', name: 'Barbers', icon: Scissors, color: 'text-orange-500', bg: 'bg-orange-50' },
-    { id: 'restaurants', name: 'Restaurants', icon: Utensils, color: 'text-red-500', bg: 'bg-red-50' },
-    { id: 'auto-repair', name: 'Auto Repair', icon: Wrench, color: 'text-slate-700', bg: 'bg-slate-100' },
-    { id: 'construction', name: 'Construction', icon: HardHat, color: 'text-yellow-600', bg: 'bg-yellow-50' },
-    { id: 'landing-pages', name: 'Landing Pages', icon: MousePointer2, color: 'text-purple-600', bg: 'bg-purple-50' },
-    { id: 'landscaping', name: 'Landscaping', icon: Leaf, color: 'text-green-600', bg: 'bg-green-50' },
-    { id: 'nail-salons', name: 'Nail Salons', icon: Sparkles, color: 'text-pink-500', bg: 'bg-pink-50' },
-    { id: 'cleaners', name: 'Cleaners', icon: Eraser, color: 'text-cyan-500', bg: 'bg-cyan-50' },
-  ];
-
   const scrollToContact = () => {
     setIsMenuOpen(false);
-    if (currentView !== 'landing') {
-      setCurrentView('landing');
+    if (!onHome) {
+      navigate('/#contact');
       setTimeout(() => {
         document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
         nameInputRef.current?.focus();
-      }, 100);
+      }, 120);
     } else {
       document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-      setTimeout(() => {
-        nameInputRef.current?.focus();
-      }, 800);
+      setTimeout(() => nameInputRef.current?.focus(), 400);
     }
   };
 
@@ -697,31 +198,55 @@ export default function App() {
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', handleScroll);
-
-    // Deep linking support
-    const params = new URLSearchParams(window.location.search);
-    const viewParam = params.get('view');
-    const catParam = params.get('category');
-
-    if (viewParam === 'form') {
-      setCurrentView('form');
-      if (catParam) {
-        setSelectedCategory(catParam);
-      }
-    }
-
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { name: 'Home', href: '#', view: 'landing' },
-    { name: 'Services', href: '#services', view: 'landing' },
-    { name: 'Who We Help', href: '#who-we-help', view: 'landing' },
-    { name: 'Pricing', href: '#pricing', view: 'landing' },
-    { name: 'About', href: '#about', view: 'landing' },
-    { name: 'Contact', href: '#contact', view: 'landing' },
-    { name: 'Form', href: '#form', view: 'form' },
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('view') === 'form') {
+      navigate('/form', { replace: true });
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    if (onHome && location.hash) {
+      const id = location.hash.replace('#', '');
+      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 0);
+    }
+  }, [onHome, location.hash, pathname]);
+
+  const navLinks: { name: string; href?: string; to?: string }[] = [
+    { name: 'Home', to: '/' },
+    { name: 'Services', href: '#services' },
+    { name: 'Who We Help', href: '#who-we-help' },
+    { name: 'Pricing', href: '#pricing' },
+    { name: 'About', href: '#about' },
+    { name: 'Contact', href: '#contact' },
+    { name: 'Form', to: '/form' },
   ];
+
+  if (pathname !== '/' && pathname !== '/form' && !slugValid) {
+    return <Navigate to="/" replace />;
+  }
+
+  const area = getServiceArea();
+  const siteUrl = getSiteUrl();
+  const mapsUrl = getMapsEmbedUrl();
+
+  const homeTitle = `Local Business Website Design & Lead Generation | ${SITE_NAME}`;
+  const homeDesc = `Website developer for small business in ${area}. Salon website design, plumber website design, restaurant websites, construction company websites, booking systems, and lead generation websites.`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ProfessionalService',
+    name: SITE_NAME,
+    url: siteUrl,
+    description: homeDesc,
+    areaServed: area,
+    telephone: '+18627748324',
+    email: 'vincentdigitalsolution@gmail.com',
+    priceRange: '$$',
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-orange-100 selection:text-orange-900 flex flex-col">
@@ -730,12 +255,17 @@ export default function App() {
         className={`sticky top-0 left-0 right-0 z-50 transition-all duration-300 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 md:px-8 py-3 md:py-4 flex justify-between items-center shrink-0`}
       >
         <div className="flex items-center gap-2 md:gap-3">
-          <img 
-            src={vincentLogo}
-            alt="Vincent Digital Solution Logo"
-            className="h-9 w-auto max-w-[min(200px,42vw)] md:h-11 md:max-w-[240px] object-contain object-left shrink-0"
-            referrerPolicy="no-referrer"
-          />
+          <Link to="/" className="shrink-0" aria-label={`${SITE_NAME} home`}>
+            <img
+              src={vincentLogo}
+              alt="Vincent Digital Solution — local business website design and lead generation"
+              className="h-9 w-auto max-w-[min(200px,42vw)] md:h-11 md:max-w-[240px] object-contain object-left shrink-0"
+              loading="lazy"
+              decoding="async"
+              width={240}
+              height={48}
+            />
+          </Link>
           <div className="flex flex-col md:flex-row md:items-center leading-tight md:gap-1.5">
             <span className="font-black text-sm md:text-xl tracking-tight text-blue-950 font-display uppercase md:normal-case">
               Vincent
@@ -748,15 +278,28 @@ export default function App() {
         
         {/* Desktop Nav Links */}
         <div className="hidden lg:flex gap-8 text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
-          {navLinks.map((link) => (
-            <button 
-              key={link.name} 
-              onClick={() => handleNavLinkClick(link)}
-              className={`hover:text-blue-600 transition-colors uppercase cursor-pointer ${currentView === link.view ? 'text-blue-600' : ''}`}
-            >
-              {link.name}
-            </button>
-          ))}
+          {navLinks.map((link) =>
+            link.to ? (
+              <Link
+                key={link.name}
+                to={link.to}
+                className={`hover:text-blue-600 transition-colors uppercase ${
+                  (link.to === '/' && onHome) || (link.to === '/form' && showIntake) ? 'text-blue-600' : ''
+                }`}
+              >
+                {link.name}
+              </Link>
+            ) : (
+              <button
+                key={link.name}
+                type="button"
+                onClick={() => handleNavLinkClick(link as { name: string; href: string })}
+                className="hover:text-blue-600 transition-colors uppercase cursor-pointer"
+              >
+                {link.name}
+              </button>
+            ),
+          )}
         </div>
 
         <div className="flex items-center gap-2 md:gap-4">
@@ -788,15 +331,29 @@ export default function App() {
             className="fixed inset-x-0 top-[73px] z-40 bg-white border-b border-slate-200 p-6 lg:hidden shadow-xl"
           >
             <div className="flex flex-col gap-4">
-              {navLinks.map((link) => (
-                <button 
-                  key={link.name} 
-                  onClick={() => handleNavLinkClick(link)}
-                  className={`text-left text-lg font-bold hover:text-orange-500 ${currentView === link.view ? 'text-orange-500' : 'text-slate-900'}`}
-                >
-                  {link.name}
-                </button>
-              ))}
+              {navLinks.map((link) =>
+                link.to ? (
+                  <Link
+                    key={link.name}
+                    to={link.to}
+                    onClick={() => setIsMenuOpen(false)}
+                    className={`text-left text-lg font-bold hover:text-orange-500 ${
+                      (link.to === '/' && onHome) || (link.to === '/form' && showIntake) ? 'text-orange-500' : 'text-slate-900'
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                ) : (
+                  <button
+                    key={link.name}
+                    type="button"
+                    onClick={() => handleNavLinkClick(link as { name: string; href: string })}
+                    className="text-left text-lg font-bold hover:text-orange-500 text-slate-900"
+                  >
+                    {link.name}
+                  </button>
+                ),
+              )}
               <button 
                 onClick={scrollToContact}
                 className="bg-orange-500 text-white text-center py-4 rounded-xl font-bold text-lg mt-2"
@@ -816,7 +373,16 @@ export default function App() {
       </AnimatePresence>
 
       <main className="flex-grow p-4 lg:p-6">
-        {currentView === 'landing' ? (
+        {onHome && (
+          <>
+            <PageSeo
+              title={homeTitle}
+              description={homeDesc}
+              keywords="website developer for small business, local business website developer, lead generation websites, booking system website, plumber website design, salon website design, restaurant website design, construction company website, website developer near me"
+            />
+            <Helmet>
+              <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+            </Helmet>
           <div className="flex flex-col gap-4 lg:gap-6">
             {/* HERO SECTION - full width on desktop (stacked above bento, same order as mobile) */}
             <div className="w-full flex flex-col justify-center bg-blue-950 rounded-[2.5rem] p-8 md:p-12 text-white relative overflow-hidden min-h-[400px] lg:min-h-0">
@@ -876,7 +442,7 @@ export default function App() {
               <div id="services" className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col justify-between group">
                 <div>
                   <div className="flex items-center justify-between mb-8">
-                    <h3 className="font-extrabold text-blue-950 text-xl font-display uppercase tracking-wider">What We Do</h3>
+                    <h2 className="font-extrabold text-blue-950 text-xl font-display uppercase tracking-wider">What We Do</h2>
                     <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-600 transition-colors">
                       <Layout size={20} />
                     </div>
@@ -895,23 +461,37 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-                <a href="#contact" className="text-blue-600 font-bold text-sm flex items-center gap-2 hover:gap-3 transition-all mt-4">
+                <Link to="/#contact" className="text-blue-600 font-bold text-sm flex items-center gap-2 hover:gap-3 transition-all mt-4">
                   Learn about our process <ArrowRight size={16} />
-                </a>
+                </Link>
               </div>
 
               {/* WHO WE WORK WITH */}
               <div id="who-we-help" className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col">
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-extrabold text-blue-950 text-xl font-display uppercase tracking-wider">Who We Help</h3>
+                  <h2 className="font-extrabold text-blue-950 text-xl font-display uppercase tracking-wider">Who We Help</h2>
                   <Target size={20} className="text-slate-300" />
                 </div>
                 <p className="text-sm font-bold text-slate-400 mb-8 uppercase tracking-tight">Getting customers for local services.</p>
                 <div className="flex flex-wrap gap-2 mb-8">
-                  {['Plumbers', 'Barbers', 'Restaurants', 'Auto Repair', 'Construction', 'Landing Pages', 'Landscaping', 'Nail Salons', 'Cleaners'].map((tag) => (
-                    <span key={tag} className="px-4 py-2 bg-blue-50 text-blue-800 text-[11px] font-extrabold rounded-xl uppercase tracking-wider border border-blue-100/50">
-                      {tag}
-                    </span>
+                  {[
+                    { label: 'Plumbers', to: '/plumbers' },
+                    { label: 'Barbers', to: '/barbers' },
+                    { label: 'Restaurants', to: '/restaurants' },
+                    { label: 'Auto Repair', to: '/auto-repair' },
+                    { label: 'Construction', to: '/construction' },
+                    { label: 'Landing Pages', to: '/landing-pages' },
+                    { label: 'Landscaping', to: '/landscaping' },
+                    { label: 'Nail Salons', to: '/nail-salons' },
+                    { label: 'Cleaners', to: '/cleaners' },
+                  ].map(({ label, to }) => (
+                    <Link
+                      key={label}
+                      to={to}
+                      className="px-4 py-2 bg-blue-50 text-blue-800 text-[11px] font-extrabold rounded-xl uppercase tracking-wider border border-blue-100/50 hover:bg-blue-100 hover:border-blue-200 transition-colors"
+                    >
+                      {label}
+                    </Link>
                   ))}
                 </div>
                 <div className="mt-auto bg-slate-900 rounded-2xl p-4 flex items-center gap-4 text-white">
@@ -1076,17 +656,109 @@ export default function App() {
                 )}
               </div>
             </div>
+
+            <section
+              id="seo-local-services"
+              className="w-full bg-white rounded-[2.5rem] border border-slate-100 p-8 md:p-12 shadow-sm"
+              aria-labelledby="seo-local-heading"
+            >
+              <h2 id="seo-local-heading" className="text-2xl md:text-3xl font-extrabold text-blue-950 font-display mb-4">
+                Web design services in {area} for growing businesses
+              </h2>
+              <p className="text-slate-600 font-medium leading-relaxed mb-6 max-w-3xl">
+                Whether you searched for a <strong className="text-slate-800">website developer near me</strong> or need a
+                partner for <strong className="text-slate-800">local business website development</strong>, we build fast,
+                mobile-first sites focused on calls and form fills—not fluff.
+              </p>
+              <div className="grid md:grid-cols-3 gap-6">
+                <div>
+                  <h3 className="text-lg font-extrabold text-blue-900 mb-2">What we offer</h3>
+                  <ul className="text-sm text-slate-600 space-y-2 list-disc pl-5">
+                    <li>Custom and template-smart layouts for small budgets</li>
+                    <li>Lead generation websites with clear CTAs</li>
+                    <li>Booking system website integration where you need it</li>
+                    <li>On-page SEO and performance-minded builds</li>
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="text-lg font-extrabold text-blue-900 mb-2">Industries we serve</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Plumbers, barbers and salons, restaurants, auto repair, construction, landscapers, nail studios,
+                    cleaners, and teams that need high-converting landing pages.
+                  </p>
+                  <Link
+                    to="/form"
+                    className="inline-flex mt-3 text-sm font-bold text-orange-600 hover:text-orange-700"
+                  >
+                    Start your website request →
+                  </Link>
+                </div>
+                <div>
+                  <h3 className="text-lg font-extrabold text-blue-900 mb-2">Why choose us</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Straight talk, quick turnaround, and a free visual preview so you can see the direction before you
+                    commit. Perfect if you want a <strong className="text-slate-800">website developer for small business</strong>{' '}
+                    without a long agency contract.
+                  </p>
+                </div>
+              </div>
+            </section>
           </div>
-        ) : (
-          <IntakeFormView 
-            categories={categories} 
-            selectedCategory={selectedCategory} 
-            setSelectedCategory={setSelectedCategory} 
-          />
+          </>
+        )}
+        {showIntake && (
+          <>
+            {pathname === '/form' && (
+              <PageSeo
+                title="Get a Business Website – Request a Quote"
+                description="Request a quote for a professional business website with booking tools, lead generation forms, and modern design. Vincent Digital Solution helps local businesses get more calls from Google."
+                keywords="get business website, request website quote, lead generation websites, booking system website, local business website developer"
+              />
+            )}
+            {slugValid && getCategoryBySlug(slug) ? (
+              <PageSeo
+                title={getCategoryBySlug(slug)!.seoTitle}
+                description={getCategoryBySlug(slug)!.seoDescription}
+              />
+            ) : null}
+            {pathname === '/form' && (
+              <header className="max-w-3xl mx-auto text-center mb-10">
+                <h1 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display mb-4">
+                  Get a Business Website – Request a Quote
+                </h1>
+                <p className="text-slate-600 font-medium leading-relaxed text-lg">
+                  Request a professional website for your business including booking systems, lead generation forms, and
+                  modern design tailored to your industry. Tell us about your goals—we reply within one business day.
+                </p>
+                <p className="mt-4 text-sm text-slate-500">
+                  Looking for <Link to="/plumbers" className="text-blue-700 font-bold hover:underline">plumber website design</Link>,{' '}
+                  <Link to="/barbers" className="text-blue-700 font-bold hover:underline">salon website design</Link>, or a{' '}
+                  <Link to="/restaurants" className="text-blue-700 font-bold hover:underline">restaurant website design</Link>? Pick your category below.
+                </p>
+              </header>
+            )}
+            {slugValid && getCategoryBySlug(slug) ? (
+              <header className="max-w-3xl mx-auto mb-10">
+                <p className="text-xs font-bold text-orange-500 uppercase tracking-widest mb-2">
+                  {area} · Local business website design
+                </p>
+                <h1 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display mb-4">
+                  {getCategoryBySlug(slug)!.pageH1}
+                </h1>
+                <p className="text-slate-600 font-medium leading-relaxed">{getCategoryBySlug(slug)!.pageIntro}</p>
+                <Link to="/form" className="inline-flex mt-4 text-sm font-bold text-blue-700 hover:underline">
+                  ← All industries and request hub
+                </Link>
+              </header>
+            ) : null}
+            <IntakeFormView categories={categories} selectedCategory={intakeCategory} />
+          </>
         )}
       </main>
 
-      {/* PRICING SECTION */}
+      {/* PRICING + ABOUT (home only) */}
+      {onHome && (
+      <>
       <section id="pricing" className="px-4 lg:px-6 mb-4 lg:mb-6">
         <div className="bg-blue-50 rounded-[2.5rem] border border-blue-100 p-8 md:p-12 lg:p-16 relative overflow-hidden text-center">
           <div className="absolute top-0 left-0 w-64 h-64 bg-blue-100 rounded-full -ml-32 -mt-32 blur-3xl opacity-50"></div>
@@ -1165,16 +837,46 @@ export default function App() {
               </div>
             ))}
           </div>
+          {mapsUrl ? (
+            <div className="w-full mt-10 rounded-2xl overflow-hidden border border-slate-100 shadow-sm">
+              <h3 className="sr-only">Service area</h3>
+              <iframe
+                title={`Google Map — ${SITE_NAME} service area`}
+                src={mapsUrl}
+                className="w-full h-64 md:h-80"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          ) : null}
         </div>
       </section>
+      </>
+      )}
 
       {/* FOOTER */}
-      <footer className="bg-white border-t border-slate-200 px-8 py-6 flex flex-col md:flex-row justify-between items-center gap-6 shrink-0 mt-8">
+      <footer className="bg-white border-t border-slate-200 px-8 py-8 flex flex-col gap-6 shrink-0 mt-8">
+        <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">
+          <Link to="/" className="hover:text-blue-600">Home</Link>
+          <Link to="/#services" className="hover:text-blue-600">Services</Link>
+          <Link to="/#pricing" className="hover:text-blue-600">Pricing</Link>
+          <Link to="/#about" className="hover:text-blue-600">About</Link>
+          <Link to="/#contact" className="hover:text-blue-600">Contact</Link>
+          <Link to="/form" className="hover:text-orange-600">Request a quote</Link>
+          <Link to="/plumbers" className="hover:text-blue-600">Plumbers</Link>
+          <Link to="/barbers" className="hover:text-blue-600">Salons &amp; barbers</Link>
+          <Link to="/restaurants" className="hover:text-blue-600">Restaurants</Link>
+        </nav>
+        <div className="flex flex-col md:flex-row justify-between items-center gap-6">
         <div className="flex items-center gap-3">
           <img 
             src={vincentLogo}
-            alt="Vincent Digital Solution Logo"
+            alt="Vincent Digital Solution — web design for local businesses"
             className="h-7 w-auto max-w-[140px] object-contain object-left shrink-0 opacity-90"
+            loading="lazy"
+            decoding="async"
+            width={180}
+            height={36}
             referrerPolicy="no-referrer"
           />
           <span className="text-xs font-extrabold text-blue-950 uppercase tracking-widest">Vincent Digital</span>
@@ -1203,6 +905,7 @@ export default function App() {
           >
             <Instagram size={14} />
           </a>
+        </div>
         </div>
       </footer>
 
