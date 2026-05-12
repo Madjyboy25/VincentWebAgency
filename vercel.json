@@ -1,6 +1,7 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "cd vincent-digital-solution && npm install",
   "buildCommand": "cd vincent-digital-solution && npm run build",
   "outputDirectory": "vincent-digital-solution/dist",
-  "rewrites": [{ "source": "/((?!.*\\.).*)$", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
