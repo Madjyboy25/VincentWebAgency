@@ -156,7 +156,7 @@ export default function App() {
     
     // Replace with your Formspree ID. You can sign up at formspree.io 
     // with the unique ID they give you for your form.
-    const FORMSPREE_ID = "xlgzzrbv"; 
+    const FORMSPREE_ID = "xojronva"; 
     
     const data = new FormData();
     data.append('name', formData.name);
@@ -244,7 +244,7 @@ export default function App() {
     description: homeDesc,
     areaServed: area,
     telephone: '+18627748324',
-    email: 'vincentdigitalsolution@gmail.com',
+    email: 'vincenttechsolutions@gmail.com',
     priceRange: '$$',
   };
 
@@ -558,11 +558,11 @@ export default function App() {
                         </div>
                         <span className="text-sm font-bold tracking-tight">862-774-8324</span>
                       </a>
-                      <a href="mailto:vincentdigitalsolution@gmail.com" className="flex items-center gap-3 text-slate-300 hover:text-orange-500 transition-colors group">
+                      <a href="mailto:vincenttechsolutions@gmail.com" className="flex items-center gap-3 text-slate-300 hover:text-orange-500 transition-colors group">
                         <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center group-hover:bg-orange-500/20">
                           <Mail size={14} className="text-orange-500" />
                         </div>
-                        <span className="text-sm font-bold tracking-tight">vincentdigitalsolution@gmail.com</span>
+                        <span className="text-sm font-bold tracking-tight">vincenttechsolutions@gmail.com</span>
                       </a>
                     </div>
 
