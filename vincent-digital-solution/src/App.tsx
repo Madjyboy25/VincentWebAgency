@@ -225,7 +225,7 @@ export default function App() {
   const siteUrl = getSiteUrl();
   const mapsUrl = getMapsEmbedUrl();
 
-  const homeTitle = `Local Business Website Design & Lead Generation | ${SITE_NAME}`;
+  const homeTitle = `${SITE_NAME} | Local Business Website Design`;
   const homeDesc = `Website developer for small business in ${area}. Salon website design, plumber website design, restaurant websites, construction company websites, booking systems, and lead generation websites.`;
 
   const jsonLd = {
@@ -554,7 +554,7 @@ export default function App() {
                         <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center group-hover:bg-orange-500/20">
                           <Mail size={14} className="text-orange-500" />
                         </div>
-                        <span className="text-sm font-bold tracking-tight">vincenttechsolutions@gmail.com</span>
+                        <span className="text-sm font-bold tracking-tight">vincentwebagency@gmail.com</span>
                       </a>
                     </div>
 
