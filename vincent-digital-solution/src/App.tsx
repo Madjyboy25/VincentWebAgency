@@ -236,7 +236,7 @@ export default function App() {
     description: homeDesc,
     areaServed: area,
     telephone: '+18627748324',
-    email: 'vincenttechsolutions@gmail.com',
+    email: 'vincentwebagency@gmail.com',
     priceRange: '$$',
   };
 
@@ -550,7 +550,7 @@ export default function App() {
                         </div>
                         <span className="text-sm font-bold tracking-tight">862-774-8324</span>
                       </a>
-                      <a href="mailto:vincenttechsolutions@gmail.com" className="flex items-center gap-3 text-slate-300 hover:text-orange-500 transition-colors group">
+                      <a href="mailto:vincentwebagency@gmail.com" className="flex items-center gap-3 text-slate-300 hover:text-orange-500 transition-colors group">
                         <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center group-hover:bg-orange-500/20">
                           <Mail size={14} className="text-orange-500" />
                         </div>
