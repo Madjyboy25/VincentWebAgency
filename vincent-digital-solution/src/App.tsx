@@ -271,7 +271,7 @@ export default function App() {
               Vincent
             </span>
             <span className="font-bold text-[10px] md:text-xl tracking-tight text-blue-700 font-display uppercase md:normal-case md:font-medium">
-              Digital Solution
+              Tech Solutions
             </span>
           </div>
         </div>
