@@ -258,7 +258,7 @@ export default function App() {
           <Link to="/" className="shrink-0" aria-label={`${SITE_NAME} home`}>
             <img
               src={vincentLogo}
-              alt="Vincent Digital Solution — local business website design and lead generation"
+              alt="Vincent Tech Solutions — local business website design and lead generation"
               className="h-9 w-auto max-w-[min(200px,42vw)] md:h-11 md:max-w-[240px] object-contain object-left shrink-0"
               loading="lazy"
               decoding="async"
@@ -713,7 +713,7 @@ export default function App() {
             {pathname === '/form' && (
               <PageSeo
                 title="Get a Business Website – Request a Quote"
-                description="Request a quote for a professional business website with booking tools, lead generation forms, and modern design. Vincent Digital Solution helps local businesses get more calls from Google."
+                description="Request a quote for a professional business website with booking tools, lead generation forms, and modern design. Vincent Tech Solutions helps local businesses get more calls from Google."
                 keywords="get business website, request website quote, lead generation websites, booking system website, local business website developer"
               />
             )}
@@ -815,7 +815,7 @@ export default function App() {
             </h2>
             <div className="space-y-6 text-slate-500 font-bold text-base md:text-lg leading-relaxed">
               <p>
-                Vincent Digital Solution helps local businesses grow online through modern websites and landing pages designed to generate calls and leads.
+                Vincent Tech Solutions helps local businesses grow online through modern websites and landing pages designed to generate calls and leads.
               </p>
               <p>
                 We focus on simple, effective designs that help businesses look professional and attract more customers. We believe your website should be your hardest working employee.
@@ -873,7 +873,7 @@ export default function App() {
         <div className="flex items-center gap-3">
           <img 
             src={vincentLogo}
-            alt="Vincent Digital Solution — web design for local businesses"
+            alt="Vincent Tech Solutions — web design for local businesses"
             className="h-7 w-auto max-w-[140px] object-contain object-left shrink-0 opacity-90"
             loading="lazy"
             decoding="async"
@@ -881,11 +881,11 @@ export default function App() {
             height={36}
             referrerPolicy="no-referrer"
           />
-          <span className="text-xs font-extrabold text-blue-950 uppercase tracking-widest">Vincent Digital</span>
+          <span className="text-xs font-extrabold text-blue-950 uppercase tracking-widest">Vincent Tech Solutions</span>
         </div>
         
         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest italic">
-          &copy; {new Date().getFullYear()} Vincent Digital Solution. Designed for results.
+          &copy; {new Date().getFullYear()} Vincent Tech Solutions. Designed for results.
         </p>
         
         <div className="flex gap-3">

@@ -40,7 +40,7 @@ export const categories: CategoryDef[] = [
     pageH1: 'Plumber website design & lead generation',
     pageIntro:
       'Request a professional plumber website with clear service pages, online booking or quote forms, and mobile-first design so homeowners find you on Google.',
-    seoTitle: 'Plumber Website Design | Request a Quote | Vincent Digital Solution',
+    seoTitle: 'Plumber Website Design | Request a Quote | Vincent Tech Solutions',
     seoDescription:
       'Plumber website design with SEO, booking, and lead forms. Local business web developer for plumbing contractors — get a free preview.',
   },

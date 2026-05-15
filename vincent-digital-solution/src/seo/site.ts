@@ -16,4 +16,4 @@ export function getMapsEmbedUrl(): string | undefined {
   return m && m.startsWith('https://') ? m : undefined;
 }
 
-export const SITE_NAME = 'Vincent Digital Solution';
+export const SITE_NAME = 'Vincent Tech Solutions';
