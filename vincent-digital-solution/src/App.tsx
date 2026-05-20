@@ -445,7 +445,7 @@ export default function App() {
                       { label: 'Landing Pages', sub: 'Direct Lead Gen' },
                       { label: 'Google SEO', sub: 'Visibility Boost' },
                       { label: 'Mobile First', sub: 'Perfect on Phones' },
-                      { label: 'HVAC', sub: 'Heating & Cooling' },
+                      { label: 'Web Development & Booking Systems', sub: 'Online Scheduling' },
                     ].map((s) => (
                       <div key={s.label} className="p-4 bg-slate-50 rounded-2xl hover:bg-blue-50 transition-colors border border-transparent hover:border-blue-100 cursor-default">
                         <div className="text-blue-900 mb-1 font-extrabold text-sm">{s.label}</div>
@@ -473,6 +473,7 @@ export default function App() {
                     { label: 'Restaurants', to: '/restaurants' },
                     { label: 'Auto Repair', to: '/auto-repair' },
                     { label: 'Construction', to: '/construction' },
+                    { label: 'HVAC', to: '/form' },
                     { label: 'Landing Pages', to: '/landing-pages' },
                     { label: 'Landscaping', to: '/landscaping' },
                     { label: 'Nail Salons', to: '/nail-salons' },
