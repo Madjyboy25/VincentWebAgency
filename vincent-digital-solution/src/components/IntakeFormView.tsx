@@ -29,6 +29,8 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
     businessAddress: '',
     serviceArea: '',
     businessDescription: '',
+    customCategory: '',
+    projectDescription: '',
     socialMedia: '',
     existingWebsite: '',
     additionalNotes: '',
@@ -529,6 +531,34 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl">
                       <input type="checkbox" name="recurringService" checked={formData.recurringService} onChange={handleInputChange} />
                       <label className="text-xs font-bold text-blue-900">Offer recurring plans?</label>
+                    </div>
+                  </>
+                )}
+
+                {selectedCategory === 'other' && (
+                  <>
+                    <div className="space-y-2 md:col-span-2">
+                      <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Business Category *</label>
+                      <input
+                        name="customCategory"
+                        value={formData.customCategory}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
+                        placeholder="Enter your industry or business type"
+                      />
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Project Description *</label>
+                      <textarea
+                        name="projectDescription"
+                        rows={4}
+                        value={formData.projectDescription}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300"
+                        placeholder="Describe your website goals, target customers, and what you want the site to do"
+                      />
                     </div>
                   </>
                 )}

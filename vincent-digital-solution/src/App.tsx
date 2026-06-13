@@ -29,7 +29,9 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import vincentLogo from './assets/VincentWebAgency.png';
 import IntakeFormView from './components/IntakeFormView';
+import PortfolioCard from './components/PortfolioCard';
 import { categories, getCategoryBySlug, isIndustrySlug } from './data/categories';
+import { featuredProject, portfolioCategories, portfolioProjects } from './data/portfolio';
 import { PageSeo } from './seo/PageSeo';
 import { getMapsEmbedUrl, getServiceArea, getSiteUrl, SITE_NAME } from './seo/site';
 
@@ -78,9 +80,12 @@ export default function App() {
   const slug = pathname !== '/' ? pathname.replace(/^\//, '') : '';
   const slugValid = Boolean(slug && isIndustrySlug(slug));
   const onHome = pathname === '/';
+  const isPortfolio = pathname === '/portfolio';
   const showIntake = pathname === '/form' || slugValid;
   const intakeCategory = slugValid ? slug : null;
 
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [formData, setFormData] = useState({
@@ -209,6 +214,7 @@ export default function App() {
 
   const navLinks: { name: string; href?: string; to?: string }[] = [
     { name: 'Home', to: '/' },
+    { name: 'Portfolio', to: '/portfolio' },
     { name: 'Services', href: '#services' },
     { name: 'Who We Help', href: '#who-we-help' },
     { name: 'Pricing', href: '#pricing' },
@@ -217,13 +223,23 @@ export default function App() {
     { name: 'Form', to: '/form' },
   ];
 
-  if (pathname !== '/' && pathname !== '/form' && !slugValid) {
+  if (pathname !== '/' && pathname !== '/portfolio' && pathname !== '/form' && !slugValid) {
     return <Navigate to="/" replace />;
   }
 
   const area = getServiceArea();
   const siteUrl = getSiteUrl();
   const mapsUrl = getMapsEmbedUrl();
+
+  const searchLower = searchQuery.trim().toLowerCase();
+  const filteredProjects = portfolioProjects.filter((project) => {
+    const matchesCategory = activeCategory === 'All' || project.industry === activeCategory;
+    const matchesSearch = [project.name, project.industry]
+      .join(' ')
+      .toLowerCase()
+      .includes(searchLower);
+    return matchesCategory && (searchLower.length === 0 || matchesSearch);
+  });
 
   const homeTitle = `${SITE_NAME} | Local Business Website Design`;
   const homeDesc = `Website developer for small business in ${area}. Salon website design, plumber website design, restaurant websites, construction company websites, booking systems, and lead generation websites.`;
@@ -276,7 +292,7 @@ export default function App() {
                 key={link.name}
                 to={link.to}
                 className={`hover:text-blue-600 transition-colors uppercase ${
-                  (link.to === '/' && onHome) || (link.to === '/form' && showIntake) ? 'text-blue-600' : ''
+                  link.to === pathname ? 'text-blue-600' : ''
                 }`}
               >
                 {link.name}
@@ -330,7 +346,7 @@ export default function App() {
                     to={link.to}
                     onClick={() => setIsMenuOpen(false)}
                     className={`text-left text-lg font-bold hover:text-orange-500 ${
-                      (link.to === '/' && onHome) || (link.to === '/form' && showIntake) ? 'text-orange-500' : 'text-slate-900'
+                      link.to === pathname ? 'text-orange-500' : 'text-slate-900'
                     }`}
                   >
                     {link.name}
@@ -701,6 +717,133 @@ export default function App() {
           </div>
           </>
         )}
+        {isPortfolio && (
+          <>
+            <PageSeo
+              title="Our Portfolio — Vincent Web Agency"
+              description="Explore premium local business websites and agency portfolio examples designed to generate calls, leads, and new customers."
+            />
+            <header className="max-w-5xl mx-auto text-center mb-12 px-4 lg:px-0">
+              <p className="text-sm font-bold uppercase tracking-[0.35em] text-orange-500 mb-4">Portfolio</p>
+              <h1 className="text-4xl md:text-5xl font-extrabold text-blue-950 font-display mb-4">
+                Our Portfolio
+              </h1>
+              <p className="mx-auto max-w-3xl text-slate-600 text-base md:text-lg leading-relaxed">
+                Explore examples of websites designed to help local businesses generate more calls, leads, and customers.
+              </p>
+            </header>
+
+            <section className="max-w-6xl mx-auto grid gap-4 md:grid-cols-3 mb-12 px-4 lg:px-0">
+              {[
+                { label: 'Websites Built', value: '120+' },
+                { label: 'Industries Served', value: '12' },
+                { label: 'Happy Clients', value: '98%' },
+              ].map((item) => (
+                <div key={item.label} className="rounded-[2rem] bg-white border border-slate-200 p-8 shadow-sm transition hover:shadow-xl">
+                  <div className="text-4xl md:text-5xl font-display font-extrabold text-blue-950 mb-2">{item.value}</div>
+                  <div className="text-sm uppercase tracking-[0.25em] text-slate-400 font-bold">{item.label}</div>
+                </div>
+              ))}
+            </section>
+
+            <section className="max-w-6xl mx-auto bg-slate-950 text-white rounded-[2rem] overflow-hidden mb-12 px-4 lg:px-0">
+              <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] items-center">
+                <div className="p-8 md:p-12">
+                  <p className="text-sm font-bold uppercase tracking-[0.35em] text-orange-400 mb-4">Featured Project</p>
+                  <h2 className="text-3xl md:text-4xl font-extrabold mb-4">{featuredProject.name}</h2>
+                  <p className="text-slate-300 leading-relaxed text-base md:text-lg mb-8">{featuredProject.description}</p>
+                  <a
+                    href={featuredProject.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center rounded-2xl bg-orange-500 px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-white shadow-xl shadow-orange-500/20 transition hover:bg-orange-400"
+                  >
+                    View Featured Website
+                  </a>
+                </div>
+                <div className="relative min-h-[280px] overflow-hidden">
+                  <img
+                    src={featuredProject.image}
+                    alt={`${featuredProject.name} featured preview`}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                    width={900}
+                    height={560}
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="max-w-6xl mx-auto mb-10 px-4 lg:px-0">
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
+                <div className="flex flex-wrap gap-2">
+                  {portfolioCategories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => setActiveCategory(category)}
+                      className={`rounded-full border px-4 py-2 text-sm font-bold transition ${
+                        activeCategory === category
+                          ? 'bg-blue-950 text-white border-blue-950'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-blue-950 hover:text-blue-950'
+                      }`}
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative w-full md:w-[340px]">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Search portfolio projects..."
+                    className="w-full rounded-2xl border border-slate-200 bg-white py-4 pl-12 pr-4 text-sm font-medium text-slate-900 outline-none shadow-sm transition focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div className="text-sm text-slate-500">
+                Showing {filteredProjects.length} project{filteredProjects.length === 1 ? '' : 's'}{activeCategory !== 'All' ? ` — ${activeCategory}` : ''}
+              </div>
+            </section>
+
+            <section className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-3 px-4 lg:px-0">
+              {filteredProjects.map((project) => (
+                <PortfolioCard key={project.name} project={project} />
+              ))}
+            </section>
+
+            <section className="max-w-6xl mx-auto mt-16 rounded-[2rem] border border-slate-200 bg-white p-8 md:p-12 shadow-sm px-4 lg:px-0">
+              <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+                <div>
+                  <p className="text-sm font-bold uppercase tracking-[0.35em] text-orange-500 mb-4">Want a Website Like These?</p>
+                  <h2 className="text-3xl md:text-4xl font-extrabold text-blue-950 mb-4">Want a Website Like These?</h2>
+                  <p className="text-slate-600 leading-relaxed max-w-2xl">
+                    We build professional websites designed to help local businesses attract more customers, generate leads, and grow online.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-4 sm:flex-row lg:justify-end">
+                  <button
+                    type="button"
+                    onClick={scrollToContact}
+                    className="rounded-2xl bg-blue-950 px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-white shadow-xl shadow-blue-950/10 transition hover:bg-blue-900"
+                  >
+                    Get Free Website Preview
+                  </button>
+                  <Link
+                    to="/form"
+                    className="rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-blue-950 shadow-sm transition hover:border-blue-950 hover:text-blue-950"
+                  >
+                    Contact Us
+                  </Link>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
         {showIntake && (
           <>
             {pathname === '/form' && (
@@ -861,6 +1004,7 @@ export default function App() {
           <Link to="/plumbers" className="hover:text-blue-600">Plumbers</Link>
           <Link to="/barbers" className="hover:text-blue-600">Salons &amp; barbers</Link>
           <Link to="/restaurants" className="hover:text-blue-600">Restaurants</Link>
+          <Link to="/portfolio" className="hover:text-blue-600">Portfolio</Link>
         </nav>
         <div className="flex flex-col md:flex-row justify-between items-center gap-6">
         <div className="flex items-center gap-3">

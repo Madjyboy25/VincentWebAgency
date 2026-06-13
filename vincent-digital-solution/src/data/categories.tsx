@@ -130,6 +130,23 @@ export const categories: CategoryDef[] = [
       'Lead generation website design for paid and organic traffic. Booking system website options — request a quote.',
   },
   {
+    id: 'other',
+    slug: 'other',
+    name: 'Other',
+    icon: Eraser,
+    color: 'text-slate-700',
+    bg: 'bg-slate-100',
+    cardEyebrow: 'Custom business website',
+    cardDescription:
+      'Tell us your business type and goals — perfect if your industry is not listed.',
+    pageH1: 'Custom website design for your business',
+    pageIntro:
+      'Choose Other and describe your business so we can build a tailored website solution.',
+    seoTitle: 'Other Business Website Design | Custom Industry Website',
+    seoDescription:
+      'Custom business website design for industries not listed. Enter your category, business details, and project goals to get a tailored quote.',
+  },
+  {
     id: 'landscaping',
     slug: 'landscaping',
     name: 'Landscaping',
