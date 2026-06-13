@@ -11,11 +11,6 @@ export const portfolioCategories = [
   'Plumbing',
   'Barber Shop',
   'Landscaping',
-  'Restaurant',
-  'Cleaning Service',
-  'Auto Repair',
-  'Roofing',
-  'Other',
 ];
 
 export const portfolioProjects: PortfolioProject[] = [
@@ -24,28 +19,29 @@ export const portfolioProjects: PortfolioProject[] = [
     industry: 'Plumbing',
     description: 'Modern plumbing website designed to generate service calls and estimate requests.',
     image: '/assets/portfolio/plumbing.png',
-    website: 'https://vincent-plumbing.vercel.app',
+    website: 'https://vincentplumbing.vercel.app',
   },
   {
     name: 'Vincent Barber Shop',
     industry: 'Barber Shop',
-    description: 'Premium barber website featuring modern branding and online appointment booking.',
-    image: '{BARBER_IMAGE}',
-    website: '{BARBER_URL}',
+    description: 'Premium barber shop website featuring modern branding and appointment booking.',
+    image: '/assets/portfolio/babershop.png',
+    website: 'https://vincent-babershop.vercel.app',
   },
   {
     name: 'Vincent Landscaping',
     industry: 'Landscaping',
-    description: 'Professional landscaping website focused on quote requests and showcasing completed projects.',
-    image: '{LANDSCAPING_IMAGE}',
-    website: '{LANDSCAPING_URL}',
+    description: 'Professional landscaping website focused on quote requests and project showcases.',
+    image: '/assets/portfolio/landscaping.png',
+    website: 'https://vincent-landscaping.vercel.app/',
   },
 ];
 
 export const featuredProject: PortfolioProject = {
-  name: '{FEATURED_PROJECT_NAME}',
-  industry: 'Featured Project',
-  description: '{FEATURED_PROJECT_DESCRIPTION}',
-  image: '{FEATURED_PROJECT_IMAGE}',
-  website: '{FEATURED_PROJECT_URL}',
+  name: 'Vincent Landscaping',
+  industry: 'Landscaping Website',
+  description:
+    'Vincent Landscaping is a modern, conversion-focused landscaping website designed to help landscaping businesses attract more customers, showcase completed projects, and generate quote requests online. The website features a clean design, strong calls-to-action, mobile responsiveness, and a professional gallery to build trust with potential clients.',
+  image: '/assets/portfolio/featured.png',
+  website: 'https://vincent-landscaping.vercel.app/',
 };

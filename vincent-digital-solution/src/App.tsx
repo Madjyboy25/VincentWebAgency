@@ -109,6 +109,14 @@ export default function App() {
   const handleNavLinkClick = (link: { name: string; href: string; to?: string }) => {
     setIsMenuOpen(false);
     if (link.to) {
+      // If navigating to the portfolio page, open the page and scroll to the cards
+      if (link.to === '/portfolio') {
+        navigate('/portfolio');
+        setTimeout(() => {
+          document.getElementById('portfolio-cards')?.scrollIntoView({ behavior: 'smooth' });
+        }, 120);
+        return;
+      }
       navigate(link.to);
       if (link.to === '/') window.scrollTo({ top: 0, behavior: 'smooth' });
       else window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -746,31 +754,54 @@ export default function App() {
               ))}
             </section>
 
-            <section className="max-w-6xl mx-auto bg-slate-950 text-white rounded-[2rem] overflow-hidden mb-12 px-4 lg:px-0">
-              <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] items-center">
-                <div className="p-8 md:p-12">
-                  <p className="text-sm font-bold uppercase tracking-[0.35em] text-orange-400 mb-4">Featured Project</p>
-                  <h2 className="text-3xl md:text-4xl font-extrabold mb-4">{featuredProject.name}</h2>
-                  <p className="text-slate-300 leading-relaxed text-base md:text-lg mb-8">{featuredProject.description}</p>
-                  <a
-                    href={featuredProject.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center rounded-2xl bg-orange-500 px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-white shadow-xl shadow-orange-500/20 transition hover:bg-orange-400"
-                  >
-                    View Featured Website
-                  </a>
-                </div>
-                <div className="relative min-h-[280px] overflow-hidden">
-                  <img
-                    src={featuredProject.image}
-                    alt={`${featuredProject.name} featured preview`}
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                    width={900}
-                    height={560}
-                  />
+            <section className="max-w-6xl mx-auto mb-10 px-4 lg:px-0">
+              <div className="bg-white rounded-[1.5rem] shadow-sm overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-5 items-center">
+                  {/* Image - left on desktop (60%) */}
+                  <div className="md:col-span-3 order-1 md:order-1">
+                    <div className="w-full h-[280px] md:h-[360px] lg:h-[420px] overflow-hidden rounded-r-none rounded-t-xl md:rounded-l-xl md:rounded-r-none">
+                      <img
+                        src={featuredProject.image}
+                        alt={`${featuredProject.name} showcase`}
+                        className="w-full h-full object-cover rounded-xl"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Content - right on desktop (40%) */}
+                  <div className="md:col-span-2 p-6 md:p-8 order-2 md:order-2">
+                    <span className="inline-flex items-center rounded-full bg-green-50 text-green-700 px-3 py-1 text-xs font-semibold mb-3">Featured Project</span>
+                    <h3 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-3">{featuredProject.name}</h3>
+                    <p className="text-slate-600 mb-4">A modern landscaping website designed to generate quote requests and showcase completed projects.</p>
+
+                    <ul className="grid grid-cols-1 gap-2 text-sm text-slate-700 mb-5">
+                      <li className="flex items-center gap-3"><span className="text-green-600 font-bold">✓</span> Mobile Responsive</li>
+                      <li className="flex items-center gap-3"><span className="text-green-600 font-bold">✓</span> Modern Design</li>
+                      <li className="flex items-center gap-3"><span className="text-green-600 font-bold">✓</span> Lead Generation Focused</li>
+                      <li className="flex items-center gap-3"><span className="text-green-600 font-bold">✓</span> Fast Loading</li>
+                    </ul>
+
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <a
+                        href={featuredProject.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full inline-flex items-center justify-center bg-green-700 hover:bg-green-800 text-white rounded-2xl px-5 py-3 font-bold transition-shadow shadow-sm"
+                      >
+                        View Website
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={scrollToContact}
+                        className="w-full inline-flex items-center justify-center border border-slate-200 bg-white text-slate-900 rounded-2xl px-5 py-3 font-bold hover:bg-slate-50"
+                      >
+                        Get Similar Website
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
@@ -810,7 +841,7 @@ export default function App() {
               </div>
             </section>
 
-            <section className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-3 px-4 lg:px-0">
+            <section id="portfolio-cards" className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-3 px-4 lg:px-0">
               {filteredProjects.map((project) => (
                 <PortfolioCard key={project.name} project={project} />
               ))}
@@ -819,10 +850,10 @@ export default function App() {
             <section className="max-w-6xl mx-auto mt-16 rounded-[2rem] border border-slate-200 bg-white p-8 md:p-12 shadow-sm px-4 lg:px-0">
               <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
                 <div>
-                  <p className="text-sm font-bold uppercase tracking-[0.35em] text-orange-500 mb-4">Want a Website Like These?</p>
-                  <h2 className="text-3xl md:text-4xl font-extrabold text-blue-950 mb-4">Want a Website Like These?</h2>
+                  <p className="text-sm font-bold uppercase tracking-[0.35em] text-orange-500 mb-4">Ready To Grow Your Business Online?</p>
+                  <h2 className="text-3xl md:text-4xl font-extrabold text-blue-950 mb-4">Ready To Grow Your Business Online?</h2>
                   <p className="text-slate-600 leading-relaxed max-w-2xl">
-                    We build professional websites designed to help local businesses attract more customers, generate leads, and grow online.
+                    Get a professional website designed to help your business attract more customers, generate more leads, and build trust online.
                   </p>
                 </div>
                 <div className="flex flex-col gap-4 sm:flex-row lg:justify-end">
