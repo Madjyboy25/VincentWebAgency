@@ -745,7 +745,7 @@ export default function App() {
               {[
                 { label: 'Websites Built', value: '120+' },
                 { label: 'Industries Served', value: '12' },
-                { label: 'Happy Clients', value: '98%' },
+                { label: 'Happy Clients', value: '99%' },
               ].map((item) => (
                 <div key={item.label} className="rounded-[2rem] bg-white border border-slate-200 p-8 shadow-sm transition hover:shadow-xl">
                   <div className="text-4xl md:text-5xl font-display font-extrabold text-blue-950 mb-2">{item.value}</div>
