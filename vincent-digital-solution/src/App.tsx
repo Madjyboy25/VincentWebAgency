@@ -1067,7 +1067,7 @@ export default function App() {
             <Facebook size={14} />
           </a>
           <a 
-            href="https://www..png.com/vincentwebagency" 
+            href="https://www.instagram.com/vincentwebagency/" 
             target="_blank" 
             rel="noopener noreferrer"
             className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400 hover:bg-blue-50 hover:text-blue-600 transition-all"
