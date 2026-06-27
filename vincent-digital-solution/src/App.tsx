@@ -31,6 +31,7 @@ import vincentLogo from './assets/VincentWebAgency.png';
 import IntakeFormView from './components/IntakeFormView';
 import PortfolioCard from './components/PortfolioCard';
 import { categories, getCategoryBySlug, isIndustrySlug } from './data/categories';
+import { getLocationBySlug, isLocationSlug, locations } from './data/locations';
 import { featuredProject, portfolioCategories, portfolioProjects } from './data/portfolio';
 import { PageSeo } from './seo/PageSeo';
 import { getMapsEmbedUrl, getServiceArea, getSiteUrl, SITE_NAME } from './seo/site';
@@ -79,10 +80,14 @@ export default function App() {
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
   const slug = pathname !== '/' ? pathname.replace(/^\//, '') : '';
   const slugValid = Boolean(slug && isIndustrySlug(slug));
+  const locationValid = Boolean(slug && isLocationSlug(slug));
   const onHome = pathname === '/';
   const isPortfolio = pathname === '/portfolio';
+  const isLocationPage = locationValid;
   const showIntake = pathname === '/form' || slugValid;
   const intakeCategory = slugValid ? slug : null;
+  const locationPage = locationValid ? getLocationBySlug(slug) : undefined;
+  const categoryPage = slugValid ? getCategoryBySlug(slug) : undefined;
 
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -231,7 +236,7 @@ export default function App() {
     { name: 'Form', to: '/form' },
   ];
 
-  if (pathname !== '/' && pathname !== '/portfolio' && pathname !== '/form' && !slugValid) {
+  if (pathname !== '/' && pathname !== '/portfolio' && pathname !== '/form' && !slugValid && !locationValid) {
     return <Navigate to="/" replace />;
   }
 
@@ -249,20 +254,48 @@ export default function App() {
     return matchesCategory && (searchLower.length === 0 || matchesSearch);
   });
 
-  const homeTitle = `${SITE_NAME} | Local Business Website Design`;
-  const homeDesc = `Website developer for small business in ${area}. Salon website design, plumber website design, restaurant websites, construction company websites, booking systems, and lead generation websites.`;
+  const homeTitle = `${SITE_NAME} | NJ Local Business Web Design & SEO`;
+  const homeDesc = `NJ website developer for small businesses. We build high-converting websites and local SEO pages for plumbers, salons, restaurants, contractors, and service businesses across ${area}.`;
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'ProfessionalService',
-    name: SITE_NAME,
-    url: siteUrl,
-    description: homeDesc,
-    areaServed: area,
-    telephone: '+18627748324',
-    email: 'vincentwebagency@gmail.com',
-    priceRange: '$$',
-  };
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ProfessionalService',
+      '@id': `${siteUrl}/#professional-service`,
+      name: SITE_NAME,
+      url: siteUrl,
+      description: homeDesc,
+      areaServed: [
+        'New Jersey',
+        'Newark',
+        'Jersey City',
+        'Paterson',
+        'Elizabeth',
+        'Edison',
+        'Woodbridge',
+      ],
+      telephone: '+18627748324',
+      email: 'vincentwebagency@gmail.com',
+      priceRange: '$$',
+      sameAs: [
+        'https://www.instagram.com/vincentwebagency/',
+        'https://www.facebook.com/vincentwebagency',
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      '@id': `${siteUrl}/#website`,
+      url: siteUrl,
+      name: SITE_NAME,
+      inLanguage: 'en-US',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${siteUrl}/portfolio?search={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-orange-100 selection:text-orange-900 flex flex-col">
@@ -394,7 +427,7 @@ export default function App() {
             <PageSeo
               title={homeTitle}
               description={homeDesc}
-              keywords="website developer for small business, local business website developer, lead generation websites, booking system website, plumber website design, salon website design, restaurant website design, construction company website, website developer near me"
+              keywords="Vincent Web Agency, NJ web design agency, New Jersey web design, local SEO New Jersey, website developer for small business, local business website developer, lead generation websites, booking system website, plumber website design, salon website design, restaurant website design, construction company website, website developer near me"
             />
             <Helmet>
               <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
@@ -705,6 +738,17 @@ export default function App() {
                     Plumbers, barbers and salons, restaurants, auto repair, HVAC, construction, landscapers, nail studios,
                     cleaners, and teams that need high-converting landing pages.
                   </p>
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    {locations.map((entry) => (
+                      <Link
+                        key={entry.slug}
+                        to={`/${entry.slug}`}
+                        className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-blue-900 transition hover:border-blue-300 hover:bg-white"
+                      >
+                        {entry.city}
+                      </Link>
+                    ))}
+                  </div>
                   <Link
                     to="/form"
                     className="inline-flex mt-3 text-sm font-bold text-orange-600 hover:text-orange-700"
@@ -875,6 +919,138 @@ export default function App() {
             </section>
           </>
         )}
+        {isLocationPage && locationPage && (
+          <>
+            <PageSeo
+              title={locationPage.seoTitle}
+              description={locationPage.seoDescription}
+              keywords={locationPage.keywords}
+            />
+            <section className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-[1.2fr_0.8fr] px-4 lg:px-0 mb-10">
+              <div className="rounded-[2.5rem] bg-blue-950 p-8 md:p-12 text-white relative overflow-hidden">
+                <div className="absolute top-0 right-0 h-64 w-64 rounded-full bg-blue-800/40 blur-3xl" />
+                <p className="relative z-10 text-xs font-black uppercase tracking-[0.3em] text-orange-400 mb-5">
+                  {locationPage.city}, {locationPage.region} local SEO
+                </p>
+                <h1 className="relative z-10 text-4xl md:text-5xl font-extrabold font-display leading-tight mb-6">
+                  {locationPage.heroTitle}
+                </h1>
+                <p className="relative z-10 text-lg text-blue-100 leading-relaxed max-w-2xl mb-8">
+                  {locationPage.heroIntro}
+                </p>
+                <div className="relative z-10 flex flex-col sm:flex-row gap-4">
+                  <Link
+                    to="/form"
+                    className="inline-flex items-center justify-center rounded-2xl bg-orange-500 px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-white shadow-xl shadow-orange-950/20 transition hover:bg-orange-600"
+                  >
+                    Request Your Website
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={scrollToContact}
+                    className="inline-flex items-center justify-center rounded-2xl border border-white/20 px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:bg-white/10"
+                  >
+                    Talk About SEO
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-[2.5rem] border border-slate-200 bg-white p-8 md:p-10 shadow-sm">
+                <p className="text-xs font-black uppercase tracking-[0.25em] text-slate-400 mb-4">Keyword targets</p>
+                <div className="flex flex-wrap gap-3 mb-8">
+                  {locationPage.serviceKeywords.map((term) => (
+                    <span
+                      key={term}
+                      className="rounded-full bg-orange-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-orange-700"
+                    >
+                      {locationPage.city} {term}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-sm font-bold uppercase tracking-[0.25em] text-slate-400 mb-4">What we solve</p>
+                <div className="space-y-4">
+                  {locationPage.painPoints.map((point) => (
+                    <FeatureItem key={point} text={point} />
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="max-w-6xl mx-auto px-4 lg:px-0 mb-10">
+              <div className="rounded-[2.5rem] border border-slate-200 bg-white p-8 md:p-12 shadow-sm">
+                <div className="max-w-3xl mb-8">
+                  <p className="text-xs font-black uppercase tracking-[0.3em] text-blue-600 mb-4">City + service coverage</p>
+                  <h2 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display mb-4">
+                    Service pages built for {locationPage.city} search intent
+                  </h2>
+                  <p className="text-slate-600 leading-relaxed text-lg">
+                    We build city-focused pages that combine {locationPage.city} search terms with high-value services like plumber,
+                    construction, salon, barbershop, restaurant, and other local business categories. That helps your site target
+                    the phrases people actually use when they need a nearby provider.
+                  </p>
+                </div>
+
+                <div className="grid gap-6 md:grid-cols-2">
+                  {locationPage.industries.map((industry) => (
+                    <Link
+                      key={industry.slug}
+                      to={`/${industry.slug}`}
+                      className="block rounded-[2rem] border border-slate-200 bg-slate-50 p-6 transition hover:border-blue-200 hover:bg-white hover:shadow-lg"
+                    >
+                      <p className="text-[11px] font-black uppercase tracking-[0.25em] text-orange-500 mb-3">
+                        {locationPage.city} {industry.label}
+                      </p>
+                      <h3 className="text-2xl font-extrabold text-blue-950 font-display mb-3">{industry.label}</h3>
+                      <p className="text-slate-600 leading-relaxed">{industry.description}</p>
+                      <span className="inline-flex mt-5 text-sm font-bold text-blue-700 hover:text-blue-800">
+                        View industry page →
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="max-w-6xl mx-auto px-4 lg:px-0 mb-12">
+              <div className="rounded-[2.5rem] border border-slate-200 bg-gradient-to-br from-orange-50 via-white to-blue-50 p-8 md:p-12 shadow-sm">
+                <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-[0.3em] text-orange-500 mb-4">NJ locations</p>
+                    <h2 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display mb-4">
+                      More New Jersey city landing pages
+                    </h2>
+                    <p className="text-slate-600 text-lg leading-relaxed mb-6">
+                      These pages strengthen local relevance across New Jersey and create more paths for businesses searching for web design,
+                      SEO, and lead generation support in their city.
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      {locations.map((entry) => (
+                        <Link
+                          key={entry.slug}
+                          to={`/${entry.slug}`}
+                          className={`rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${entry.slug === locationPage.slug ? 'bg-blue-950 text-white' : 'bg-white text-blue-900 border border-slate-200 hover:border-blue-300'}`}
+                        >
+                          {entry.city}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-[2rem] bg-white p-6 md:p-8 border border-slate-200">
+                    <p className="text-sm font-bold uppercase tracking-[0.25em] text-slate-400 mb-4">Best-fit industries</p>
+                    <ul className="space-y-3 text-slate-700">
+                      {locationPage.serviceKeywords.map((term) => (
+                        <li key={term} className="flex items-center gap-3 text-sm font-medium">
+                          <CheckCircle size={16} className="text-orange-500" />
+                          {locationPage.city} {term} website design and SEO
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
         {showIntake && (
           <>
             {pathname === '/form' && (
@@ -884,10 +1060,10 @@ export default function App() {
                 keywords="get business website, request website quote, lead generation websites, booking system website, local business website developer"
               />
             )}
-            {slugValid && getCategoryBySlug(slug) ? (
+            {slugValid && categoryPage ? (
               <PageSeo
-                title={getCategoryBySlug(slug)!.seoTitle}
-                description={getCategoryBySlug(slug)!.seoDescription}
+                title={categoryPage.seoTitle}
+                description={categoryPage.seoDescription}
               />
             ) : null}
             {pathname === '/form' && (
@@ -906,15 +1082,15 @@ export default function App() {
                 </p>
               </header>
             )}
-            {slugValid && getCategoryBySlug(slug) ? (
+            {slugValid && categoryPage ? (
               <header className="max-w-3xl mx-auto mb-10">
                 <p className="text-xs font-bold text-orange-500 uppercase tracking-widest mb-2">
                   {area} · Local business website design
                 </p>
                 <h1 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display mb-4">
-                  {getCategoryBySlug(slug)!.pageH1}
+                  {categoryPage.pageH1}
                 </h1>
-                <p className="text-slate-600 font-medium leading-relaxed">{getCategoryBySlug(slug)!.pageIntro}</p>
+                <p className="text-slate-600 font-medium leading-relaxed">{categoryPage.pageIntro}</p>
                 <Link to="/form" className="inline-flex mt-4 text-sm font-bold text-blue-700 hover:underline">
                   ← All industries and request hub
                 </Link>

@@ -2,7 +2,7 @@
 export function getSiteUrl(): string {
   const u = import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined;
   if (u && /^https?:\/\//i.test(u)) return u.replace(/\/$/, '');
-  return 'https://vincentwebageny.com';
+  return 'https://vincentwebagency.com';
 }
 
 /** Service area for local SEO copy, e.g. "New Jersey" or "Northern New Jersey" */

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vincentdigitalsolution.com/sitemap.xml
+Sitemap: https://vincentwebagency.com/sitemap.xml

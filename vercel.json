@@ -3,5 +3,13 @@
   "installCommand": "cd vincent-digital-solution && npm install",
   "buildCommand": "cd vincent-digital-solution && npm run build",
   "outputDirectory": "vincent-digital-solution/dist",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "vincentwebagency.vercel.app" }],
+      "destination": "https://vincentwebagency.com/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
