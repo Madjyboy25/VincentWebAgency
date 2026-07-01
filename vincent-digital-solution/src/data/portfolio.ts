@@ -12,6 +12,7 @@ export const portfolioCategories = [
   'Barber Shop',
   'Landscaping',
   'Restaurant',
+  'Construction',
 ];
 
 export const portfolioProjects: PortfolioProject[] = [
@@ -42,6 +43,13 @@ export const portfolioProjects: PortfolioProject[] = [
     description: 'Modern restaurant website designed to showcase the menu and drive reservations.',
     image: '/assets/vincent-restaurant.png',
     website: 'https://vincent-restaurant.vercel.app',
+  },
+  {
+    name: 'Vincent Construction',
+    industry: 'Construction',
+    description: 'Professional construction website built to showcase projects and generate quote requests.',
+    image: '/assets/vincent-construction.png',
+    website: 'https://vincent-construction.vercel.app',
   },
 ];
 

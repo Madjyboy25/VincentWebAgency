@@ -9,22 +9,52 @@ import { Helmet } from 'react-helmet-async';
 import {
   Phone,
   Mail,
-  MapPin,
   Globe,
   Layout,
   Target,
-  Smartphone,
   CheckCircle,
   MessageSquare,
   Menu,
   X,
   ArrowRight,
-  Monitor,
   Search,
   Instagram,
   Facebook,
-  Linkedin,
   ChevronDown,
+  Leaf,
+  Hammer,
+  Wrench,
+  Zap,
+  Wind,
+  House,
+  Sparkles,
+  UtensilsCrossed,
+  Scissors,
+  Car,
+  Building2,
+  Stethoscope,
+  Scale,
+  Dumbbell,
+  Truck,
+  Baby,
+  Camera,
+  Store,
+  RefreshCw,
+  MapPinned,
+  CalendarCheck,
+  ShoppingCart,
+  Server,
+  Gauge,
+  Images,
+  Bot,
+  LineChart,
+  BadgeDollarSign,
+  Handshake,
+  LifeBuoy,
+  ShieldCheck,
+  Rocket,
+  Eye,
+  Brush,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import vincentLogo from './assets/VincentWebAgency.png';
@@ -71,6 +101,86 @@ const FeatureItem = ({ text }: { text: string }) => (
     <span className="text-slate-700 font-medium">{text}</span>
   </div>
 );
+
+const whoWeHelpCards: { title: string; description: string; icon: any }[] = [
+  { title: 'Landscaping Companies', description: 'Showcase completed projects, capture quote requests, and help homeowners choose your team with confidence.', icon: Leaf },
+  { title: 'Construction Companies', description: 'Highlight your builds, credentials, and process to win more estimate requests from residential and commercial clients.', icon: Hammer },
+  { title: 'Plumbing Companies', description: 'Turn urgent searches into booked jobs with service pages, trust signals, and fast contact options.', icon: Wrench },
+  { title: 'Electrical Contractors', description: 'Present certifications, service coverage, and expertise to drive high-intent calls and form leads.', icon: Zap },
+  { title: 'HVAC Companies', description: 'Promote seasonal services, financing options, and maintenance plans to generate year-round inquiries.', icon: Wind },
+  { title: 'Roofing Contractors', description: 'Use project galleries and warranty-focused messaging to build trust and increase inspection requests.', icon: House },
+  { title: 'Cleaning Services', description: 'Show packages, before-and-after results, and easy booking to convert local visitors into recurring clients.', icon: Sparkles },
+  { title: 'Restaurants & Cafes', description: 'Drive reservations and online orders with menu-focused pages that look great on mobile.', icon: UtensilsCrossed },
+  { title: 'Hair Salons & Barbershops', description: 'Feature your work, services, and availability to attract regular bookings from nearby customers.', icon: Scissors },
+  { title: 'Beauty & Nail Salons', description: 'Showcase treatments and style portfolios while making appointment requests simple and fast.', icon: Brush },
+  { title: 'Auto Repair Shops', description: 'Build trust with service details, reviews, and clear calls-to-action that turn searches into calls.', icon: Car },
+  { title: 'Car Detailing Services', description: 'Display visual transformations and package pricing to drive more high-value detailing bookings.', icon: Car },
+  { title: 'Real Estate Agencies', description: 'Strengthen your brand with conversion-focused pages that generate buyer and seller leads.', icon: Building2 },
+  { title: 'Medical & Dental Clinics', description: 'Provide a professional online presence that improves credibility and increases appointment requests.', icon: Stethoscope },
+  { title: 'Law Firms', description: 'Position your firm as trusted and accessible with service pages built for consultation inquiries.', icon: Scale },
+  { title: 'Fitness Gyms & Personal Trainers', description: 'Convert interest into memberships and consultations with programs, testimonials, and booking flows.', icon: Dumbbell },
+  { title: 'Moving Companies', description: 'Capture moving leads with clear service areas, quote forms, and trust-focused content.', icon: Truck },
+  { title: 'Childcare Centers', description: 'Build parent confidence with clear program information, safety messaging, and tour request forms.', icon: Baby },
+  { title: 'Photography Studios', description: 'Show your portfolio, specialties, and pricing in a way that drives more session bookings.', icon: Camera },
+  { title: 'Local Retail Stores', description: 'Help local shoppers discover products, promotions, and store details that increase foot traffic.', icon: Store },
+];
+
+const serviceCards: { title: string; description: string; icon: any }[] = [
+  { title: 'Custom Website Design', description: 'Get a unique website tailored to your services, audience, and goals so your business stands out locally.', icon: Layout },
+  { title: 'Website Redesign', description: 'Upgrade outdated websites into modern, trust-building experiences that convert more visitors into leads.', icon: RefreshCw },
+  { title: 'Mobile-Friendly Websites', description: 'Deliver a seamless phone experience so customers can call, book, or request quotes instantly.', icon: Globe },
+  { title: 'Local SEO Optimization', description: 'Improve search visibility for service keywords your ideal customers use in your city.', icon: Search },
+  { title: 'Google Business Profile Optimization', description: 'Strengthen your local presence so your business appears more often in map and local pack results.', icon: MapPinned },
+  { title: 'Online Appointment Booking Systems', description: 'Let customers schedule directly from your site to reduce friction and increase booked jobs.', icon: CalendarCheck },
+  { title: 'Online Ordering Systems', description: 'Enable direct online orders with a smooth experience that drives more revenue for food businesses.', icon: ShoppingCart },
+  { title: 'Contact & Lead Generation Forms', description: 'Capture high-intent leads with strategic forms built to increase completed submissions.', icon: MessageSquare },
+  { title: 'Business Email Setup', description: 'Use professional branded email addresses that build trust with new customers.', icon: Mail },
+  { title: 'Domain & Website Hosting', description: 'Secure reliable hosting and domain setup to keep your website stable and accessible.', icon: Server },
+  { title: 'Website Maintenance & Support', description: 'Keep your site updated, secure, and running smoothly while you focus on your business.', icon: LifeBuoy },
+  { title: 'Website Speed Optimization', description: 'Reduce load times to improve user experience, SEO performance, and conversion rates.', icon: Gauge },
+  { title: 'Portfolio & Gallery Websites', description: 'Showcase your work with polished galleries that build trust and attract premium clients.', icon: Images },
+  { title: 'Landing Pages', description: 'Launch focused pages for ads and promotions that are designed to generate more leads.', icon: Target },
+  { title: 'E-commerce Websites', description: 'Sell products online with conversion-ready stores built for local and regional growth.', icon: ShoppingCart },
+  { title: 'AI Chatbot Integration', description: 'Respond to visitors instantly, answer common questions, and capture leads around the clock.', icon: Bot },
+  { title: 'Analytics & Performance Tracking', description: 'Track traffic, leads, and user behavior to make smarter decisions and improve ROI.', icon: LineChart },
+];
+
+const whyChooseCards: { title: string; description: string; icon: any }[] = [
+  { title: 'Modern & Professional Designs', description: 'Your brand gets a premium look that builds trust from the first visit.', icon: Layout },
+  { title: 'Mobile-First Development', description: 'Every page is crafted for phone users where most local traffic happens.', icon: Globe },
+  { title: 'Fast Loading Websites', description: 'Speed-focused builds keep visitors engaged and improve conversion potential.', icon: Gauge },
+  { title: 'SEO Optimized', description: 'Pages are structured to rank for relevant local service searches in your market.', icon: Search },
+  { title: 'Affordable Pricing', description: 'Flexible project options are built for small business budgets and real growth goals.', icon: BadgeDollarSign },
+  { title: 'Personalized Service', description: 'You get one-on-one collaboration and clear communication through the whole process.', icon: Handshake },
+  { title: 'Ongoing Support', description: 'We stay available after launch for updates, guidance, and improvements.', icon: LifeBuoy },
+  { title: 'Secure & Reliable', description: 'Best-practice setup keeps your site dependable, stable, and protected.', icon: ShieldCheck },
+  { title: 'Built to Generate Leads', description: 'Design and copy decisions are focused on calls, quote requests, and bookings.', icon: Rocket },
+  { title: 'Free Website Preview', description: 'See a professional concept for your business before committing to the full build.', icon: Eye },
+];
+
+const homePortfolioProjects = [
+  {
+    name: 'Cherishgel African Braiding Salon',
+    category: 'Salon Website Design',
+    description: 'A beauty-focused website concept designed to showcase styles, build trust, and increase appointment requests.',
+    image: '/assets/portfolio/babershop.png',
+    website: 'https://vincent-babershop.vercel.app',
+  },
+  {
+    name: 'Vincent Restaurant',
+    category: 'Restaurant Website Design',
+    description: 'A modern restaurant experience built to highlight menu items, improve credibility, and drive reservations.',
+    image: '/assets/vincent-restaurant.png',
+    website: 'https://vincent-restaurant.vercel.app',
+  },
+  {
+    name: 'Vincent Construction',
+    category: 'Construction Website Design',
+    description: 'A contractor-focused layout built to showcase completed projects and generate quote requests from local prospects.',
+    image: '/assets/vincent-construction.png',
+    website: 'https://vincent-construction.vercel.app',
+  },
+];
 
 
 
@@ -254,14 +364,14 @@ export default function App() {
     return matchesCategory && (searchLower.length === 0 || matchesSearch);
   });
 
-  const homeTitle = `${SITE_NAME} | NJ Local Business Web Design & SEO`;
-  const homeDesc = `NJ website developer for small businesses. We build high-converting websites and local SEO pages for plumbers, salons, restaurants, contractors, and service businesses across ${area}.`;
+  const homeTitle = `${SITE_NAME} | Website Designer For Local Service Businesses`;
+  const homeDesc = `Website designer and web design agency for local service businesses. We build small business website design systems, mobile-friendly websites, and local SEO services across ${area}.`;
 
   const jsonLd = [
     {
       '@context': 'https://schema.org',
-      '@type': 'ProfessionalService',
-      '@id': `${siteUrl}/#professional-service`,
+      '@type': 'Organization',
+      '@id': `${siteUrl}/#organization`,
       name: SITE_NAME,
       url: siteUrl,
       description: homeDesc,
@@ -427,7 +537,7 @@ export default function App() {
             <PageSeo
               title={homeTitle}
               description={homeDesc}
-              keywords="Vincent Web Agency, NJ web design agency, New Jersey web design, local SEO New Jersey, website developer for small business, local business website developer, lead generation websites, booking system website, plumber website design, salon website design, restaurant website design, construction company website, website developer near me"
+              keywords="Website Designer, Web Design Agency, Small Business Website Design, Local Business Websites, Professional Website Design, Mobile-Friendly Websites, Local SEO Services, Restaurant Website Design, Construction Website Design, Landscaping Website Design, Plumbing Website Design, Salon Website Design"
             />
             <Helmet>
               <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
@@ -487,64 +597,49 @@ export default function App() {
             {/* BENTO GRID - below hero on all breakpoints */}
             <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-rows-2 lg:grid-cols-2 gap-4 lg:gap-6">
               
-              {/* WHAT WE DO (Services) */}
-              <div id="services" className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col justify-between group">
+              {/* SERVICES PREVIEW */}
+              <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col justify-between group">
                 <div>
                   <div className="flex items-center justify-between mb-8">
-                    <h2 className="font-extrabold text-blue-950 text-xl font-display uppercase tracking-wider">What We Do</h2>
+                    <h2 className="font-extrabold text-blue-950 text-xl font-display uppercase tracking-wider">Our Services</h2>
                     <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-600 transition-colors">
                       <Layout size={20} />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3 pb-4">
-                    {[
-                      { label: 'Web Design', sub: 'Conversion Optimized' },
-                      { label: 'Landing Pages', sub: 'Direct Lead Gen' },
-                      { label: 'Google SEO', sub: 'Visibility Boost' },
-                      { label: 'Mobile First', sub: 'Perfect on Phones' },
-                      { label: 'Web Development & Booking Systems', sub: 'Online Scheduling' },
-                    ].map((s) => (
-                      <div key={s.label} className="p-4 bg-slate-50 rounded-2xl hover:bg-blue-50 transition-colors border border-transparent hover:border-blue-100 cursor-default">
-                        <div className="text-blue-900 mb-1 font-extrabold text-sm">{s.label}</div>
-                        <div className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">{s.sub}</div>
+                    {serviceCards.slice(0, 6).map((s) => (
+                      <div key={s.title} className="p-4 bg-slate-50 rounded-2xl hover:bg-blue-50 transition-colors border border-transparent hover:border-blue-100 cursor-default">
+                        <div className="text-blue-900 mb-1 font-extrabold text-sm">{s.title}</div>
+                        <div className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">Local Business Growth</div>
                       </div>
                     ))}
                   </div>
                 </div>
-                <Link to="/#contact" className="text-blue-600 font-bold text-sm flex items-center gap-2 hover:gap-3 transition-all mt-4">
-                  Learn about our process <ArrowRight size={16} />
-                </Link>
+                <button type="button" onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })} className="text-blue-600 font-bold text-sm flex items-center gap-2 hover:gap-3 transition-all mt-4">
+                  Explore all services <ArrowRight size={16} />
+                </button>
               </div>
 
-              {/* WHO WE WORK WITH */}
-              <div id="who-we-help" className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col">
+              {/* WHO WE HELP PREVIEW */}
+              <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col">
                 <div className="flex items-center justify-between mb-2">
                   <h2 className="font-extrabold text-blue-950 text-xl font-display uppercase tracking-wider">Who We Help</h2>
                   <Target size={20} className="text-slate-300" />
                 </div>
-                <p className="text-sm font-bold text-slate-400 mb-8 uppercase tracking-tight">Getting customers for local services.</p>
+                <p className="text-sm font-bold text-slate-400 mb-8 uppercase tracking-tight">Specialized for local service businesses.</p>
                 <div className="flex flex-wrap gap-2 mb-8">
-                  {[
-                    { label: 'Plumbers', to: '/plumbers' },
-                    { label: 'Barbers', to: '/barbers' },
-                    { label: 'Restaurants', to: '/restaurants' },
-                    { label: 'Auto Repair', to: '/auto-repair' },
-                    { label: 'Construction', to: '/construction' },
-                    { label: 'HVAC', to: '/form' },
-                    { label: 'Landing Pages', to: '/landing-pages' },
-                    { label: 'Landscaping', to: '/landscaping' },
-                    { label: 'Nail Salons', to: '/nail-salons' },
-                    { label: 'Cleaners', to: '/cleaners' },
-                  ].map(({ label, to }) => (
-                    <Link
-                      key={label}
-                      to={to}
+                  {whoWeHelpCards.slice(0, 10).map(({ title }) => (
+                    <span
+                      key={title}
                       className="px-4 py-2 bg-blue-50 text-blue-800 text-[11px] font-extrabold rounded-xl uppercase tracking-wider border border-blue-100/50 hover:bg-blue-100 hover:border-blue-200 transition-colors"
                     >
-                      {label}
-                    </Link>
+                      {title}
+                    </span>
                   ))}
                 </div>
+                <button type="button" onClick={() => document.getElementById('who-we-help')?.scrollIntoView({ behavior: 'smooth' })} className="text-blue-600 font-bold text-sm flex items-center gap-2 hover:gap-3 transition-all mt-4">
+                  See all industries <ArrowRight size={16} />
+                </button>
                 <div className="mt-auto bg-slate-900 rounded-2xl p-4 flex items-center gap-4 text-white">
                   <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center shrink-0">
                     <Search size={18} />
@@ -710,6 +805,159 @@ export default function App() {
             </div>
 
             <section
+              id="who-we-help"
+              className="w-full bg-white rounded-[2.5rem] border border-slate-100 p-8 md:p-12 shadow-sm"
+            >
+              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.3em] text-orange-500 mb-3">Who We Help</p>
+                  <h2 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display">
+                    Local Service Industries We Specialize In
+                  </h2>
+                </div>
+                <p className="text-slate-600 font-medium max-w-xl">
+                  Every website is built around how your specific industry wins local customers, generates leads, and converts traffic.
+                </p>
+              </div>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {whoWeHelpCards.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <article key={item.title} className="rounded-2xl border border-slate-200 bg-slate-50 p-5 transition hover:bg-white hover:border-blue-200 hover:shadow-lg">
+                      <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4">
+                        <Icon size={20} />
+                      </div>
+                      <h3 className="text-lg font-extrabold text-blue-950 mb-2">{item.title}</h3>
+                      <p className="text-sm text-slate-600 leading-relaxed">{item.description}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section
+              id="services"
+              className="w-full bg-white rounded-[2.5rem] border border-slate-100 p-8 md:p-12 shadow-sm"
+            >
+              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.3em] text-orange-500 mb-3">Our Services</p>
+                  <h2 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display">
+                    Conversion-Focused Services For Local Businesses
+                  </h2>
+                </div>
+                <p className="text-slate-600 font-medium max-w-xl">
+                  From design to SEO and automation, every service is built to help local businesses attract and convert more customers.
+                </p>
+              </div>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {serviceCards.map((service) => {
+                  const Icon = service.icon;
+                  return (
+                    <article key={service.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-xl hover:-translate-y-1">
+                      <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-4">
+                        <Icon size={20} />
+                      </div>
+                      <h3 className="text-lg font-extrabold text-blue-950 mb-2">{service.title}</h3>
+                      <p className="text-sm text-slate-600 leading-relaxed mb-4">{service.description}</p>
+                      <button
+                        type="button"
+                        onClick={scrollToContact}
+                        className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-3 py-2 text-[11px] font-extrabold uppercase tracking-[0.15em] text-blue-700 hover:border-blue-300 hover:bg-blue-50"
+                      >
+                        Learn More
+                        <ArrowRight size={14} />
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section
+              id="why-choose"
+              className="w-full bg-slate-900 rounded-[2.5rem] border border-slate-800 p-8 md:p-12 shadow-sm"
+            >
+              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.3em] text-orange-400 mb-3">Why Choose Vincent Web Agency</p>
+                  <h2 className="text-3xl md:text-4xl font-extrabold text-white font-display">
+                    Built For Trust, Speed, And Local Lead Generation
+                  </h2>
+                </div>
+                <p className="text-slate-300 font-medium max-w-xl">
+                  We combine premium design with practical conversion strategy so your website becomes a consistent source of leads.
+                </p>
+              </div>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                {whyChooseCards.map((feature) => {
+                  const Icon = feature.icon;
+                  return (
+                    <article key={feature.title} className="rounded-2xl border border-slate-700 bg-slate-800/70 p-5 transition hover:border-orange-400/60 hover:bg-slate-800">
+                      <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-300 flex items-center justify-center mb-4">
+                        <Icon size={20} />
+                      </div>
+                      <h3 className="text-base font-extrabold text-white mb-2">{feature.title}</h3>
+                      <p className="text-sm text-slate-300 leading-relaxed">{feature.description}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section
+              id="home-portfolio"
+              className="w-full bg-white rounded-[2.5rem] border border-slate-100 p-8 md:p-12 shadow-sm"
+            >
+              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.3em] text-orange-500 mb-3">Portfolio</p>
+                  <h2 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display">
+                    Some Projects I did
+                  </h2>
+                </div>
+                <Link to="/portfolio" className="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.15em] text-blue-700 hover:text-blue-800">
+                  View Full Portfolio
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+
+              <div className="grid lg:grid-cols-3 gap-6">
+                {homePortfolioProjects.map((project) => (
+                  <article key={project.name} className="rounded-[1.75rem] overflow-hidden border border-slate-200 bg-white shadow-sm transition hover:shadow-xl">
+                    <div className="h-60 overflow-hidden">
+                      <img
+                        src={project.image}
+                        alt={`${project.name} project preview`}
+                        className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <div className="p-6">
+                      <span className="inline-flex rounded-full bg-orange-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-orange-700 mb-3">
+                        {project.category}
+                      </span>
+                      <h3 className="text-2xl font-extrabold text-blue-950 mb-3">{project.name}</h3>
+                      <p className="text-sm text-slate-600 leading-relaxed mb-5">{project.description}</p>
+                      <a
+                        href={project.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center rounded-2xl bg-blue-950 px-5 py-3 text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:bg-blue-900"
+                      >
+                        View Project
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section
               id="seo-local-services"
               className="w-full bg-white rounded-[2.5rem] border border-slate-100 p-8 md:p-12 shadow-sm"
               aria-labelledby="seo-local-heading"
@@ -718,25 +966,27 @@ export default function App() {
                 Web design services in {area} for growing businesses
               </h2>
               <p className="text-slate-600 font-medium leading-relaxed mb-6 max-w-3xl">
-                Whether you searched for a <strong className="text-slate-800">website developer near me</strong> or need a
-                partner for <strong className="text-slate-800">local business website development</strong>, we build fast,
-                mobile-first sites focused on calls and form fills—not fluff.
+                Whether you searched for a <strong className="text-slate-800">website designer</strong>, a
+                <strong className="text-slate-800"> web design agency</strong>, or
+                <strong className="text-slate-800"> small business website design</strong>, we build
+                <strong className="text-slate-800"> local business websites</strong> focused on calls, form fills, bookings,
+                and measurable growth.
               </p>
               <div className="grid md:grid-cols-3 gap-6">
                 <div>
                   <h3 className="text-lg font-extrabold text-blue-900 mb-2">What we offer</h3>
                   <ul className="text-sm text-slate-600 space-y-2 list-disc pl-5">
-                    <li>Custom and template-smart layouts for small budgets</li>
-                    <li>Lead generation websites with clear CTAs</li>
-                    <li>Booking system website integration where you need it</li>
-                    <li>On-page SEO and performance-minded builds</li>
+                    <li>Professional website design for local service businesses</li>
+                    <li>Mobile-friendly websites that convert visitors into leads</li>
+                    <li>Local SEO services for city and service keywords</li>
+                    <li>Booking, ordering, and lead capture systems that improve conversions</li>
                   </ul>
                 </div>
                 <div>
                   <h3 className="text-lg font-extrabold text-blue-900 mb-2">Industries we serve</h3>
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Plumbers, barbers and salons, restaurants, auto repair, HVAC, construction, landscapers, nail studios,
-                    cleaners, and teams that need high-converting landing pages.
+                    We specialize in landscaping, construction, plumbing, salons, restaurants, auto repair, medical clinics,
+                    law firms, and many other local service business categories.
                   </p>
                   <div className="flex flex-wrap gap-2 mt-4">
                     {locations.map((entry) => (
@@ -759,9 +1009,9 @@ export default function App() {
                 <div>
                   <h3 className="text-lg font-extrabold text-blue-900 mb-2">Why choose us</h3>
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Straight talk, quick turnaround, and a free visual preview so you can see the direction before you
-                    commit. Perfect if you want a <strong className="text-slate-800">website developer for small business</strong>{' '}
-                    without a long agency contract.
+                    Straight talk, premium execution, and a free website preview so you can validate direction before you
+                    commit. Ideal if you need <strong className="text-slate-800">professional website design</strong> without
+                    agency bloat.
                   </p>
                 </div>
               </div>
