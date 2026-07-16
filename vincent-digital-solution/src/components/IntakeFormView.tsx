@@ -26,7 +26,7 @@ const INDUSTRY_GOOGLE_FORM_URLS: Partial<Record<string, string>> = {
   landscaping: 'https://forms.gle/NDqKWrMhJVDroTCr7',
   'nail-salons': 'https://forms.gle/QHwGHx6aToenZdS67',
   hvac: 'https://forms.gle/aZjqdDDHxsNZ9FUCA',
-  'landing-pages': '',
+  'landing-pages': 'https://forms.gle/iHPX6C9ErbnJSpvq5',
 };
 
 const HVAC_FORM_CATEGORY: CategoryDef = {
@@ -57,14 +57,15 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const otherIndex = categories.findIndex((cat) => cat.slug === 'other');
+  const baseCategories = categories.filter((cat) => cat.slug !== 'hvac');
+  const otherIndex = baseCategories.findIndex((cat) => cat.slug === 'other');
   const formCategories =
     otherIndex === -1
-      ? [...categories, HVAC_FORM_CATEGORY]
+      ? [...baseCategories, HVAC_FORM_CATEGORY]
       : [
-          ...categories.slice(0, otherIndex),
+          ...baseCategories.slice(0, otherIndex),
           HVAC_FORM_CATEGORY,
-          ...categories.slice(otherIndex),
+          ...baseCategories.slice(otherIndex),
         ];
 
   const [formData, setFormData] = useState<any>({
