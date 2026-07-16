@@ -5,8 +5,6 @@ import {
   CheckCircle,
   ArrowRight,
   ArrowLeft,
-  Upload,
-  Image,
 } from 'lucide-react';
 import type { CategoryDef } from '../data/categories';
 
@@ -60,27 +58,11 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
   
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [photosNotice, setPhotosNotice] = useState<string | null>(null);
-
-  const MAX_PROJECT_PHOTOS = 5;
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
     const val = type === 'checkbox' ? (e.target as HTMLInputElement).checked : value;
     setFormData((prev: any) => ({ ...prev, [name]: val }));
-  };
-
-  const handlePhotosChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.target;
-    setPhotosNotice(null);
-    if (!input.files) return;
-    if (input.files.length <= MAX_PROJECT_PHOTOS) return;
-    const dt = new DataTransfer();
-    for (let i = 0; i < MAX_PROJECT_PHOTOS; i++) {
-      dt.items.add(input.files[i]);
-    }
-    input.files = dt.files;
-    setPhotosNotice(`Maximum ${MAX_PROJECT_PHOTOS} photos. Extra files were not included.`);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -91,7 +73,7 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
     // with the unique ID they give you for your form.
     const FORMSPREE_ID = "mkoylqby"; 
     
-    // Create FormData for submission (supports file uploads better than JSON)
+    // Create FormData for submission
     const data = new FormData();
     
     // Add business category
@@ -105,22 +87,6 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
         data.append(key, formData[key]);
       }
     });
-
-    // Capture file inputs
-    const formElement = e.target as HTMLFormElement;
-    const logoInput = formElement.querySelector('input[name="logo"]') as HTMLInputElement;
-    const photosInput = formElement.querySelector('input[name="photos"]') as HTMLInputElement;
-
-    if (logoInput && logoInput.files && logoInput.files[0]) {
-      data.append('logo', logoInput.files[0]);
-    }
-    
-    if (photosInput && photosInput.files) {
-      const n = Math.min(photosInput.files.length, MAX_PROJECT_PHOTOS);
-      for (let i = 0; i < n; i++) {
-        data.append(`photo_${i + 1}`, photosInput.files[i]);
-      }
-    }
 
     try {
       const response = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
@@ -327,51 +293,10 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
               </div>
             </div>
 
-            {/* Assets */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 border-l-4 border-blue-600 pl-4">
-                <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Step 2</span>
-                <h3 className="text-xl font-extrabold text-blue-950 font-display">Brand Assets</h3>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center text-center">
-                  <Upload size={32} className="text-slate-300 mb-4" />
-                  <div className="text-sm font-bold text-blue-950 mb-1">Upload Business Logo</div>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase mb-4">PNG, JPG, SVG Preferred</p>
-                  <input 
-                    name="logo"
-                    type="file" 
-                    accept="image/*"
-                    className="block w-full text-[10px] text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
-                  />
-                </div>
-                <div className="p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center text-center">
-                  <Image size={32} className="text-slate-300 mb-4" />
-                  <div className="text-sm font-bold text-blue-950 mb-1">Work/Project Photos</div>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase mb-4">
-                    Up to {MAX_PROJECT_PHOTOS} images (JPG, PNG, WebP)
-                  </p>
-                  <input 
-                    name="photos"
-                    type="file" 
-                    multiple
-                    accept="image/*"
-                    onChange={handlePhotosChange}
-                    className="block w-full text-[10px] text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
-                  />
-                  {photosNotice ? (
-                    <p className="text-[10px] font-bold text-orange-600 mt-3" role="status">
-                      {photosNotice}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
             {/* Category Specific Logic */}
             <div className="space-y-6">
               <div className="flex items-center gap-3 border-l-4 border-orange-500 pl-4">
-                <span className="text-[10px] font-black text-orange-500 uppercase tracking-widest">Step 3</span>
+                <span className="text-[10px] font-black text-orange-500 uppercase tracking-widest">Step 2</span>
                 <h3 className="text-xl font-extrabold text-blue-950 font-display">Service Specifics</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
