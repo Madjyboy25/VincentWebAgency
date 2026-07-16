@@ -191,7 +191,7 @@ export default function App() {
   const slug = pathname !== '/' ? pathname.replace(/^\//, '') : '';
   const slugValid = Boolean(slug && isIndustrySlug(slug));
   const locationValid = Boolean(slug && isLocationSlug(slug));
-  const onHome = pathname === '/';
+  const onHome = pathname === '/' || pathname === '/contact';
   const isPortfolio = pathname === '/portfolio';
   const isLocationPage = locationValid;
   const showIntake = pathname === '/form' || slugValid;
