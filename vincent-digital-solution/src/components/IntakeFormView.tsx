@@ -53,10 +53,6 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
     navigate('/form');
   };
 
-  const openGoogleForm = (url: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
   const baseCategories = categories.filter((cat) => cat.slug !== 'hvac');
   const otherIndex = baseCategories.findIndex((cat) => cat.slug === 'other');
   const formCategories =
@@ -220,22 +216,9 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
                   <h3 className="text-xl font-extrabold text-blue-950 mb-1 font-display">{cat.name}</h3>
                   <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wide mb-2">{cat.cardEyebrow}</p>
                   <p className="text-sm text-slate-600 font-medium leading-snug mb-4">{cat.cardDescription}</p>
-                  {isGoogleFormCard ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openGoogleForm(googleFormUrl as string);
-                      }}
-                      className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest"
-                    >
-                      Start form <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Start form <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                    Start form <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                  </div>
                 </motion.div>
               );
 
@@ -265,21 +248,15 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
               }
 
               return (
-                <div
+                <a
                   key={cat.id}
-                  role="link"
-                  tabIndex={0}
-                  onClick={() => openGoogleForm(googleFormUrl)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openGoogleForm(googleFormUrl);
-                    }
-                  }}
+                  href={googleFormUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="block rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                 >
                   {cardContent}
-                </div>
+                </a>
               );
             })}
           </div>
