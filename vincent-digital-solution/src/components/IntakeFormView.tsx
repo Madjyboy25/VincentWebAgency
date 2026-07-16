@@ -13,6 +13,20 @@ export type IntakeFormViewProps = {
   selectedCategory: string | null;
 };
 
+// Paste each category's Google Form URL here when ready.
+// Keep `other` on the internal Formspree flow.
+const INDUSTRY_GOOGLE_FORM_URLS: Partial<Record<string, string>> = {
+  plumbers: 'https://forms.gle/NbX2bnJW6nhztGWG9',
+  cleaners: 'https://forms.gle/bTA27UNfnY9upsDB9',
+  barbers: 'https://forms.gle/b9cMVf9Gr99Uijac9',
+  restaurants: 'https://forms.gle/WHfwaW3FbM8nwUcR8',
+  'auto-repair': 'https://forms.gle/K79R4UYwGpL5WZ1m7',
+  construction: 'https://forms.gle/KH3QsxRSVKdnPDJN7',
+  landscaping: 'https://forms.gle/NDqKWrMhJVDroTCr7',
+  'nail-salons': 'https://forms.gle/QHwGHx6aToenZdS67',
+  'landing-pages': 'https://forms.gle/aZjqdDDHxsNZ9FUCA',
+};
+
 export default function IntakeFormView({ categories, selectedCategory }: IntakeFormViewProps) {
   const navigate = useNavigate();
   const backToCategoryPicker = () => {
@@ -157,27 +171,60 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {categories.map((cat) => {
               const Icon = cat.icon;
+              const googleFormUrl = INDUSTRY_GOOGLE_FORM_URLS[cat.slug];
+              const isOther = cat.slug === 'other';
+              const cardContent = (
+                <motion.div
+                  whileHover={{ y: -5, scale: 1.02 }}
+                  className="p-8 rounded-[2rem] border border-slate-100 shadow-sm bg-white text-left group transition-all hover:shadow-xl hover:border-blue-100 h-full"
+                >
+                  <div className={`w-14 h-14 ${cat.bg} ${cat.color} rounded-2xl flex items-center justify-center mb-6 shadow-sm group-hover:scale-110 transition-transform`}>
+                    <Icon size={28} />
+                  </div>
+                  <h3 className="text-xl font-extrabold text-blue-950 mb-1 font-display">{cat.name}</h3>
+                  <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wide mb-2">{cat.cardEyebrow}</p>
+                  <p className="text-sm text-slate-600 font-medium leading-snug mb-4">{cat.cardDescription}</p>
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
+                    Start form <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </motion.div>
+              );
+
+              if (isOther) {
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/${cat.slug}`}
+                    className="block rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                  >
+                    {cardContent}
+                  </Link>
+                );
+              }
+
+              // If a URL is not set yet, keep current behavior until links are provided.
+              if (!googleFormUrl) {
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/${cat.slug}`}
+                    className="block rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                  >
+                    {cardContent}
+                  </Link>
+                );
+              }
+
               return (
-                <Link
+                <a
                   key={cat.id}
-                  to={`/${cat.slug}`}
+                  href={googleFormUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="block rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                 >
-                  <motion.div
-                    whileHover={{ y: -5, scale: 1.02 }}
-                    className="p-8 rounded-[2rem] border border-slate-100 shadow-sm bg-white text-left group transition-all hover:shadow-xl hover:border-blue-100 h-full"
-                  >
-                    <div className={`w-14 h-14 ${cat.bg} ${cat.color} rounded-2xl flex items-center justify-center mb-6 shadow-sm group-hover:scale-110 transition-transform`}>
-                      <Icon size={28} />
-                    </div>
-                    <h3 className="text-xl font-extrabold text-blue-950 mb-1 font-display">{cat.name}</h3>
-                    <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wide mb-2">{cat.cardEyebrow}</p>
-                    <p className="text-sm text-slate-600 font-medium leading-snug mb-4">{cat.cardDescription}</p>
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Start form <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </motion.div>
-                </Link>
+                  {cardContent}
+                </a>
               );
             })}
           </div>
