@@ -689,7 +689,7 @@ export default function App() {
                     </div>
                     <h4 className="text-2xl font-bold mb-2">Message Sent!</h4>
                     <p className="text-slate-400 text-sm mb-6">
-                      Thank you for reaching out. Please check your email app to send the final message. We'll get back to you within 24 hours.
+                      Thank you for reaching out. We received your message and will get back to you within 24 hours.
                     </p>
                     <button 
                       onClick={() => setIsSubmitted(false)}
