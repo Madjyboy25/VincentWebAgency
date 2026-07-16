@@ -232,6 +232,10 @@ export default function App() {
         }, 120);
         return;
       }
+      if (link.to === '/contact') {
+        navigate('/contact');
+        return;
+      }
       navigate(link.to);
       if (link.to === '/') window.scrollTo({ top: 0, behavior: 'smooth' });
       else window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -254,16 +258,7 @@ export default function App() {
 
   const scrollToContact = () => {
     setIsMenuOpen(false);
-    if (!onHome) {
-      navigate('/#contact');
-      setTimeout(() => {
-        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-        nameInputRef.current?.focus();
-      }, 120);
-    } else {
-      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-      setTimeout(() => nameInputRef.current?.focus(), 400);
-    }
+    navigate('/contact');
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -329,6 +324,15 @@ export default function App() {
   }, [navigate]);
 
   useEffect(() => {
+    if (pathname === '/contact') {
+      setTimeout(() => {
+        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+        nameInputRef.current?.focus();
+      }, 0);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
     if (onHome && location.hash) {
       const id = location.hash.replace('#', '');
       setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 0);
@@ -342,11 +346,11 @@ export default function App() {
     { name: 'Who We Help', href: '#who-we-help' },
     { name: 'Pricing', href: '#pricing' },
     { name: 'About', href: '#about' },
-    { name: 'Contact', href: '#contact' },
+    { name: 'Contact', to: '/contact' },
     { name: 'Form', to: '/form' },
   ];
 
-  if (pathname !== '/' && pathname !== '/portfolio' && pathname !== '/form' && !slugValid && !locationValid) {
+  if (pathname !== '/' && pathname !== '/portfolio' && pathname !== '/form' && pathname !== '/contact' && !slugValid && !locationValid) {
     return <Navigate to="/" replace />;
   }
 
