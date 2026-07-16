@@ -5,6 +5,7 @@ import {
   CheckCircle,
   ArrowRight,
   ArrowLeft,
+  Wrench,
 } from 'lucide-react';
 import type { CategoryDef } from '../data/categories';
 
@@ -24,7 +25,26 @@ const INDUSTRY_GOOGLE_FORM_URLS: Partial<Record<string, string>> = {
   construction: 'https://forms.gle/KH3QsxRSVKdnPDJN7',
   landscaping: 'https://forms.gle/NDqKWrMhJVDroTCr7',
   'nail-salons': 'https://forms.gle/QHwGHx6aToenZdS67',
-  'landing-pages': 'https://forms.gle/aZjqdDDHxsNZ9FUCA',
+  hvac: 'https://forms.gle/aZjqdDDHxsNZ9FUCA',
+  'landing-pages': '',
+};
+
+const HVAC_FORM_CATEGORY: CategoryDef = {
+  id: 'hvac',
+  slug: 'hvac',
+  name: 'HVAC',
+  icon: Wrench,
+  color: 'text-sky-600',
+  bg: 'bg-sky-50',
+  cardEyebrow: 'HVAC website design',
+  cardDescription:
+    'HVAC websites designed for service calls, estimate requests, and stronger local search visibility.',
+  pageH1: 'HVAC website design & lead generation',
+  pageIntro:
+    'Request a professional HVAC website with service pages, booking or estimate forms, and mobile-first conversion paths.',
+  seoTitle: 'HVAC Website Design | Request a Quote | Vincent Web Agency',
+  seoDescription:
+    'HVAC website design with SEO and lead capture forms for local service businesses.',
 };
 
 export default function IntakeFormView({ categories, selectedCategory }: IntakeFormViewProps) {
@@ -36,6 +56,16 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
   const openGoogleForm = (url: string) => {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
+
+  const otherIndex = categories.findIndex((cat) => cat.slug === 'other');
+  const formCategories =
+    otherIndex === -1
+      ? [...categories, HVAC_FORM_CATEGORY]
+      : [
+          ...categories.slice(0, otherIndex),
+          HVAC_FORM_CATEGORY,
+          ...categories.slice(otherIndex),
+        ];
 
   const [formData, setFormData] = useState<any>({
     businessName: '',
@@ -173,7 +203,7 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {categories.map((cat) => {
+            {formCategories.map((cat) => {
               const Icon = cat.icon;
               const googleFormUrl = INDUSTRY_GOOGLE_FORM_URLS[cat.slug];
               const isOther = cat.slug === 'other';
