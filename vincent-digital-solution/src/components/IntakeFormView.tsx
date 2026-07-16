@@ -47,10 +47,56 @@ const HVAC_FORM_CATEGORY: CategoryDef = {
     'HVAC website design with SEO and lead capture forms for local service businesses.',
 };
 
+const WEBSITE_GOAL_OPTIONS = [
+  'Get more customers',
+  'Accept online bookings',
+  'Sell products',
+  'Display services',
+  'Showcase portfolio',
+  'Build credibility',
+  'Receive quote requests',
+  'Other',
+];
+
+const PAGES_NEEDED_OPTIONS = [
+  'Home',
+  'About',
+  'Services',
+  'Portfolio',
+  'Gallery',
+  'Pricing',
+  'Reviews',
+  'Blog',
+  'FAQ',
+  'Contact',
+  'Booking',
+  'Shop',
+  'Other',
+];
+
+const FEATURES_NEEDED_OPTIONS = [
+  'Contact Form',
+  'Online Booking',
+  'Quote Request Form',
+  'Photo Gallery',
+  'Testimonials',
+  'Google Maps',
+  'Live Chat',
+  'Payment Integration',
+  'Online Ordering',
+  'Customer Login',
+  'Admin Dashboard',
+  'Other',
+];
+
+const STYLE_OPTIONS = ['Modern', 'Luxury', 'Minimalist', 'Professional', 'Elegant', 'Bold', 'Creative', 'Unsure'];
+const TIMELINE_OPTIONS = ['As soon as possible', 'Within 1 week', 'Within 2 weeks', 'Within 1 month', 'Flexible'];
+const BUDGET_OPTIONS = ['Under $300', '$300-$500', '$500-$1,000', 'Over $1,000', "I'd like to discuss it"];
+
 export default function IntakeFormView({ categories, selectedCategory }: IntakeFormViewProps) {
   const navigate = useNavigate();
   const backToCategoryPicker = () => {
-    navigate('/form');
+    navigate('/forms');
   };
 
   const baseCategories = categories.filter((cat) => cat.slug !== 'hvac');
@@ -65,13 +111,31 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
         ];
 
   const [formData, setFormData] = useState<any>({
+    fullName: '',
     businessName: '',
     ownerName: '',
     phone: '',
     email: '',
+    businessType: '',
+    websiteGoals: [] as string[],
+    websiteGoalOther: '',
     businessAddress: '',
     serviceArea: '',
     businessDescription: '',
+    servicesOffered: '',
+    hasWebsite: '',
+    websiteUrl: '',
+    hasAssets: '',
+    hasBrandColors: '',
+    brandColors: '',
+    pagesNeeded: [] as string[],
+    pagesNeededOther: '',
+    featuresNeeded: [] as string[],
+    featuresNeededOther: '',
+    preferredStyle: '',
+    timeline: '',
+    budget: '',
+    additionalInfo: '',
     customCategory: '',
     projectDescription: '',
     socialMedia: '',
@@ -104,6 +168,16 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const toggleArrayValue = (fieldName: string, value: string, checked: boolean) => {
+    setFormData((prev: any) => {
+      const current = Array.isArray(prev[fieldName]) ? prev[fieldName] : [];
+      const next = checked
+        ? Array.from(new Set([...current, value]))
+        : current.filter((item: string) => item !== value);
+      return { ...prev, [fieldName]: next };
+    });
+  };
+
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
     const val = type === 'checkbox' ? (e.target as HTMLInputElement).checked : value;
@@ -113,6 +187,18 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+
+    if (selectedCategory !== 'other') {
+      setIsSubmitting(false);
+      alert('Please use the industry card links to open the matching Google Form.');
+      return;
+    }
+
+    if (!Array.isArray(formData.websiteGoals) || formData.websiteGoals.length === 0) {
+      setIsSubmitting(false);
+      alert('Please select at least one website goal.');
+      return;
+    }
     
     // Replace with your Formspree ID. You can sign up at formspree.io 
     // with the unique ID they give you for your form.
@@ -128,6 +214,10 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
     Object.keys(formData).forEach(key => {
       if (typeof formData[key] === 'boolean') {
         data.append(key, formData[key] ? 'Yes' : 'No');
+      } else if (Array.isArray(formData[key])) {
+        if (formData[key].length > 0) {
+          data.append(key, formData[key].join(', '));
+        }
       } else if (formData[key] !== undefined && formData[key] !== null && formData[key] !== '') {
         data.append(key, formData[key]);
       }
@@ -170,12 +260,12 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
         </div>
         <h2 className="text-3xl font-extrabold text-blue-950 mb-4 font-display">Submission Successful!</h2>
         <p className="text-slate-600 font-bold mb-10 leading-relaxed">
-          Thank you for submitting your information. We will review your request and contact you shortly about your website project.
+          Thank you for your request! I've received your project information and will review it shortly. If additional information is needed, including your logo, photos, or branding assets, I'll contact you using the information you provided.
         </p>
         <button 
           onClick={() => {
             setIsSubmitted(false);
-            navigate('/form');
+            navigate('/forms');
           }}
           className="px-8 py-3 bg-blue-900 text-white font-extrabold rounded-xl uppercase tracking-widest text-sm"
         >
@@ -279,7 +369,196 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-8 md:p-12 space-y-10 focus-within:ring-0">
+          {selectedCategory === 'other' ? (
+            <form onSubmit={handleSubmit} className="p-8 md:p-12 space-y-10 focus-within:ring-0">
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 border-l-4 border-orange-500 pl-4">
+                  <span className="text-[10px] font-black text-orange-500 uppercase tracking-widest">Step 1</span>
+                  <h3 className="text-xl font-extrabold text-blue-950 font-display">Contact Information</h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Full Name *</label>
+                    <input name="fullName" required value={formData.fullName} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300" placeholder="Your full name" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Business Name *</label>
+                    <input name="businessName" required value={formData.businessName} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300" placeholder="Business name" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Email Address *</label>
+                    <input type="email" name="email" required value={formData.email} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300" placeholder="name@business.com" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Phone Number *</label>
+                    <input type="tel" name="phone" required value={formData.phone} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300" placeholder="Best contact number" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 border-l-4 border-blue-600 pl-4">
+                  <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Step 2</span>
+                  <h3 className="text-xl font-extrabold text-blue-950 font-display">Business & Project Details</h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">What type of business do you own? *</label>
+                    <input name="businessType" required value={formData.businessType} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:text-slate-300" placeholder="Accounting firm, dental office, law firm, gym, nonprofit, etc." />
+                  </div>
+
+                  <div className="space-y-3 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">What do you want your website to help you achieve? *</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {WEBSITE_GOAL_OPTIONS.map((option) => (
+                        <label key={option} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl text-sm font-bold text-blue-900">
+                          <input
+                            type="checkbox"
+                            checked={(formData.websiteGoals || []).includes(option)}
+                            onChange={(e) => toggleArrayValue('websiteGoals', option, e.target.checked)}
+                          />
+                          <span>{option}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {(formData.websiteGoals || []).includes('Other') ? (
+                      <input
+                        name="websiteGoalOther"
+                        value={formData.websiteGoalOther}
+                        onChange={handleInputChange}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold"
+                        placeholder="Tell us your other goal"
+                      />
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Tell us about your business.</label>
+                    <textarea name="businessDescription" rows={4} value={formData.businessDescription} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="Briefly describe your business, audience, and value." />
+                  </div>
+
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">What services or products do you offer?</label>
+                    <textarea name="servicesOffered" rows={4} value={formData.servicesOffered} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="List your services or products." />
+                  </div>
+
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Do you currently have a website?</label>
+                    <div className="flex flex-wrap gap-4">
+                      <label className="flex items-center gap-2 text-sm font-bold text-blue-900"><input type="radio" name="hasWebsite" value="Yes" checked={formData.hasWebsite === 'Yes'} onChange={handleInputChange} /> Yes</label>
+                      <label className="flex items-center gap-2 text-sm font-bold text-blue-900"><input type="radio" name="hasWebsite" value="No" checked={formData.hasWebsite === 'No'} onChange={handleInputChange} /> No</label>
+                    </div>
+                  </div>
+                  {formData.hasWebsite === 'Yes' ? (
+                    <div className="space-y-2 md:col-span-2">
+                      <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Website URL</label>
+                      <input name="websiteUrl" value={formData.websiteUrl} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="https://yourwebsite.com" />
+                    </div>
+                  ) : null}
+
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Do you already have a logo and professional photos you would like to use?</label>
+                    <div className="flex flex-wrap gap-4">
+                      <label className="flex items-center gap-2 text-sm font-bold text-blue-900"><input type="radio" name="hasAssets" value="Yes" checked={formData.hasAssets === 'Yes'} onChange={handleInputChange} /> Yes</label>
+                      <label className="flex items-center gap-2 text-sm font-bold text-blue-900"><input type="radio" name="hasAssets" value="No" checked={formData.hasAssets === 'No'} onChange={handleInputChange} /> No</label>
+                    </div>
+                    {formData.hasAssets === 'Yes' ? (
+                      <p className="text-sm font-bold text-blue-700 bg-blue-50 border border-blue-100 rounded-xl p-4">Great! Please have them ready. I'll ask you to send them after reviewing your project.</p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Do you already have brand colors?</label>
+                    <div className="flex flex-wrap gap-4">
+                      <label className="flex items-center gap-2 text-sm font-bold text-blue-900"><input type="radio" name="hasBrandColors" value="Yes" checked={formData.hasBrandColors === 'Yes'} onChange={handleInputChange} /> Yes</label>
+                      <label className="flex items-center gap-2 text-sm font-bold text-blue-900"><input type="radio" name="hasBrandColors" value="No" checked={formData.hasBrandColors === 'No'} onChange={handleInputChange} /> No</label>
+                      <label className="flex items-center gap-2 text-sm font-bold text-blue-900"><input type="radio" name="hasBrandColors" value="Not sure" checked={formData.hasBrandColors === 'Not sure'} onChange={handleInputChange} /> Not sure</label>
+                    </div>
+                  </div>
+                  {formData.hasBrandColors === 'Yes' ? (
+                    <div className="space-y-2 md:col-span-2">
+                      <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Brand Colors</label>
+                      <input name="brandColors" value={formData.brandColors} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="Hex codes or color names" />
+                    </div>
+                  ) : null}
+
+                  <div className="space-y-3 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Which pages would you like on your website?</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {PAGES_NEEDED_OPTIONS.map((option) => (
+                        <label key={option} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl text-sm font-bold text-blue-900">
+                          <input type="checkbox" checked={(formData.pagesNeeded || []).includes(option)} onChange={(e) => toggleArrayValue('pagesNeeded', option, e.target.checked)} />
+                          <span>{option}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {(formData.pagesNeeded || []).includes('Other') ? (
+                      <input name="pagesNeededOther" value={formData.pagesNeededOther} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="Other page(s) needed" />
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-3 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Which features would you like?</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {FEATURES_NEEDED_OPTIONS.map((option) => (
+                        <label key={option} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl text-sm font-bold text-blue-900">
+                          <input type="checkbox" checked={(formData.featuresNeeded || []).includes(option)} onChange={(e) => toggleArrayValue('featuresNeeded', option, e.target.checked)} />
+                          <span>{option}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {(formData.featuresNeeded || []).includes('Other') ? (
+                      <input name="featuresNeededOther" value={formData.featuresNeededOther} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="Other feature(s) needed" />
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">What style do you prefer?</label>
+                    <select name="preferredStyle" value={formData.preferredStyle} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold">
+                      <option value="">Select style</option>
+                      {STYLE_OPTIONS.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">When would you like your website completed?</label>
+                    <select name="timeline" value={formData.timeline} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold">
+                      <option value="">Select timeline</option>
+                      {TIMELINE_OPTIONS.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">What is your approximate budget?</label>
+                    <select name="budget" value={formData.budget} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold">
+                      <option value="">Select budget</option>
+                      {BUDGET_OPTIONS.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Anything else you'd like me to know?</label>
+                    <textarea name="additionalInfo" rows={4} value={formData.additionalInfo} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="Share anything else helpful for planning your website." />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-extrabold rounded-2xl text-lg shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center gap-3 uppercase tracking-widest"
+              >
+                {isSubmitting ? 'Sending Request...' : 'Request My Website'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} className="p-8 md:p-12 space-y-10 focus-within:ring-0">
             {/* Common Required Info */}
             <div className="space-y-6">
               <div className="flex items-center gap-3 border-l-4 border-orange-500 pl-4">
@@ -601,7 +880,8 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
             >
               {isSubmitting ? 'Sending Request...' : 'Submit Complete Intake'}
             </button>
-          </form>
+            </form>
+          )}
         </motion.div>
       )}
     </div>

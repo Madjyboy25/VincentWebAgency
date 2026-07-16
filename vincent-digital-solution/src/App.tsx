@@ -194,7 +194,8 @@ export default function App() {
   const onHome = pathname === '/' || pathname === '/contact';
   const isPortfolio = pathname === '/portfolio';
   const isLocationPage = locationValid;
-  const showIntake = pathname === '/form' || slugValid;
+  const isFormsPage = pathname === '/form' || pathname === '/forms';
+  const showIntake = isFormsPage || slugValid;
   const intakeCategory = slugValid ? slug : null;
   const locationPage = locationValid ? getLocationBySlug(slug) : undefined;
   const categoryPage = slugValid ? getCategoryBySlug(slug) : undefined;
@@ -319,7 +320,7 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('view') === 'form') {
-      navigate('/form', { replace: true });
+      navigate('/forms', { replace: true });
     }
   }, [navigate]);
 
@@ -347,10 +348,10 @@ export default function App() {
     { name: 'Pricing', href: '#pricing' },
     { name: 'About', href: '#about' },
     { name: 'Contact', to: '/contact' },
-    { name: 'Form', to: '/form' },
+    { name: 'Forms', to: '/forms' },
   ];
 
-  if (pathname !== '/' && pathname !== '/portfolio' && pathname !== '/form' && pathname !== '/contact' && !slugValid && !locationValid) {
+  if (pathname !== '/' && pathname !== '/portfolio' && pathname !== '/form' && pathname !== '/forms' && pathname !== '/contact' && !slugValid && !locationValid) {
     return <Navigate to="/" replace />;
   }
 
@@ -1004,7 +1005,7 @@ export default function App() {
                     ))}
                   </div>
                   <Link
-                    to="/form"
+                    to="/forms"
                     className="inline-flex mt-3 text-sm font-bold text-orange-600 hover:text-orange-700"
                   >
                     Start your website request →
@@ -1163,7 +1164,7 @@ export default function App() {
                     Get Free Website Preview
                   </button>
                   <Link
-                    to="/form"
+                    to="/forms"
                     className="rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-blue-950 shadow-sm transition hover:border-blue-950 hover:text-blue-950"
                   >
                     Contact Us
@@ -1194,7 +1195,7 @@ export default function App() {
                 </p>
                 <div className="relative z-10 flex flex-col sm:flex-row gap-4">
                   <Link
-                    to="/form"
+                    to="/forms"
                     className="inline-flex items-center justify-center rounded-2xl bg-orange-500 px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-white shadow-xl shadow-orange-950/20 transition hover:bg-orange-600"
                   >
                     Request Your Website
@@ -1307,9 +1308,9 @@ export default function App() {
         )}
         {showIntake && (
           <>
-            {pathname === '/form' && (
+            {isFormsPage && (
               <PageSeo
-                title="Get a Business Website – Request a Quote"
+                title="Get a Business Website – Request Forms"
                 description="Request a quote for a professional business website with booking tools, lead generation forms, and modern design. Vincent Web Agency helps local businesses get more calls from Google."
                 keywords="get business website, request website quote, lead generation websites, booking system website, local business website developer"
               />
@@ -1320,10 +1321,10 @@ export default function App() {
                 description={categoryPage.seoDescription}
               />
             ) : null}
-            {pathname === '/form' && (
+            {isFormsPage && (
               <header className="max-w-3xl mx-auto text-center mb-10">
                 <h1 className="text-3xl md:text-4xl font-extrabold text-blue-950 font-display mb-4">
-                  Get a Business Website – Request a Quote
+                  Get a Business Website – Request Forms
                 </h1>
                 <p className="text-slate-600 font-medium leading-relaxed text-lg">
                   Request a professional website for your business including booking systems, lead generation forms, and
@@ -1345,7 +1346,7 @@ export default function App() {
                   {categoryPage.pageH1}
                 </h1>
                 <p className="text-slate-600 font-medium leading-relaxed">{categoryPage.pageIntro}</p>
-                <Link to="/form" className="inline-flex mt-4 text-sm font-bold text-blue-700 hover:underline">
+                <Link to="/forms" className="inline-flex mt-4 text-sm font-bold text-blue-700 hover:underline">
                   ← All industries and request hub
                 </Link>
               </header>
@@ -1461,7 +1462,7 @@ export default function App() {
           <Link to="/#pricing" className="hover:text-blue-600">Pricing</Link>
           <Link to="/#about" className="hover:text-blue-600">About</Link>
           <Link to="/#contact" className="hover:text-blue-600">Contact</Link>
-          <Link to="/form" className="hover:text-orange-600">Request a quote</Link>
+          <Link to="/forms" className="hover:text-orange-600">Request a quote</Link>
           <Link to="/plumbers" className="hover:text-blue-600">Plumbers</Link>
           <Link to="/barbers" className="hover:text-blue-600">Salons &amp; barbers</Link>
           <Link to="/restaurants" className="hover:text-blue-600">Restaurants</Link>
