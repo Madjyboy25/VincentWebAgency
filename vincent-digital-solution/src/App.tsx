@@ -389,7 +389,7 @@ export default function App() {
         'Edison',
         'Woodbridge',
       ],
-      telephone: '+18627748324',
+      telephone: '+18623354700',
       email: 'vincentwebagency@gmail.com',
       priceRange: '$$',
       sameAs: [
@@ -468,7 +468,7 @@ export default function App() {
 
         <div className="flex items-center gap-2 md:gap-4">
           <a 
-            href="tel:8627748324"
+            href="tel:8623354700"
             className="px-4 py-2 md:px-6 md:py-2.5 bg-blue-950 text-white rounded-full text-[10px] md:text-sm font-black uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-blue-950/20 hover:bg-blue-900 transition-all active:scale-95"
           >
             <Phone size={14} className="md:w-4 md:h-4" />
@@ -525,7 +525,7 @@ export default function App() {
                 Get Started
               </button>
               <a 
-                href="tel:8627748324"
+                href="tel:8623354700"
                 className="flex items-center justify-center gap-2 text-slate-600 font-bold py-3 mt-2 border-t border-slate-100"
               >
                 <Phone size={18} />
@@ -702,11 +702,11 @@ export default function App() {
                 ) : (
                   <>
                     <div className="mb-8 space-y-3">
-                      <a href="tel:8627748324" className="flex items-center gap-3 text-slate-300 hover:text-orange-500 transition-colors group">
+                      <a href="tel:8623354700" className="flex items-center gap-3 text-slate-300 hover:text-orange-500 transition-colors group">
                         <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center group-hover:bg-orange-500/20">
                           <Phone size={14} className="text-orange-500" />
                         </div>
-                        <span className="text-sm font-bold tracking-tight">862-774-8324</span>
+                        <span className="text-sm font-bold tracking-tight">862-335-4700</span>
                       </a>
                       <a href="mailto:contact@vincentwebagency.com" className="flex items-center gap-3 text-slate-300 hover:text-orange-500 transition-colors group">
                         <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center group-hover:bg-orange-500/20">
@@ -1513,13 +1513,13 @@ export default function App() {
       {/* FLOATING ACTION BUTTON */}
       <div className="fixed bottom-8 right-8 z-50 flex items-center gap-3">
         <a 
-          href="tel:8627748324"
+          href="tel:8623354700"
           className="hidden sm:block bg-white px-5 py-2.5 rounded-full shadow-2xl border border-slate-100 text-[10px] font-extrabold text-blue-900 uppercase tracking-widest hover:text-orange-500 transition-colors"
         >
           Call Now
         </a>
         <a 
-          href="tel:8627748324" 
+          href="tel:8623354700"
           className="w-14 h-14 bg-orange-500 text-white rounded-full shadow-[0_0_50px_rgba(249,115,22,0.4)] flex items-center justify-center hover:scale-110 active:scale-90 transition-transform group"
         >
           <Phone size={24} className="group-hover:rotate-12 transition-transform" />
