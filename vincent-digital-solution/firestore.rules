@@ -1,0 +1,667 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isEmailVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'madjyboy25@gmail.com';
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidShortCode(code) {
+      return code is string && code.matches('^[A-Z]{2}[0-9]{4}$');
+    }
+
+    function isValidName(val) {
+      return val is string && val.size() >= 1 && val.size() <= 80;
+    }
+
+    function isValidCountry(val) {
+      return val is string && val.size() >= 2 && val.size() <= 100;
+    }
+
+    function isValidOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // =========================================================================
+    // Collection 1: users/{uid}
+    // =========================================================================
+
+    function validUserCreate(uid) {
+      return isOwner(uid)
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'firstName',
+          'lastName',
+          'fullName',
+          'email',
+          'country',
+          'referralCode',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'firstName',
+          'lastName',
+          'fullName',
+          'email',
+          'country',
+          'referralCode',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.auth.token.email is string
+        && request.resource.data.email.lower() == request.auth.token.email.lower()
+        && isValidName(request.resource.data.firstName)
+        && isValidName(request.resource.data.lastName)
+        && isValidName(request.resource.data.fullName)
+        && isValidCountry(request.resource.data.country)
+        && isValidShortCode(request.resource.data.referralCode)
+        && request.resource.data.referralCode != uid
+        && existsAfter(/databases/$(database)/documents/referralCodes/$(request.resource.data.referralCode))
+        && getAfter(/databases/$(database)/documents/referralCodes/$(request.resource.data.referralCode)).data.uid == uid;
+    }
+
+    // Fixes legacy profile updates (e.g. documents missing firstName, lastName,
+    // country and holding a UID-based referralCode):
+    // - Uses diff(resource.data).affectedKeys() so missing profile fields can be
+    //   added safely without tripping over missing keys on the existing doc.
+    // - Uses .get() for immutable field checks and does NOT re-validate the
+    //   referralCode format during ordinary profile updates, preserving legacy
+    //   UID referral codes untouched until controlled admin migration.
+    // - Allows parentheses/punctuation in country names via safe length check.
+    function validProfileUpdate(uid) {
+      return isOwner(uid)
+        && isEmailVerified()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'firstName',
+          'lastName',
+          'fullName',
+          'country',
+          'updatedAt'
+        ])
+        && isValidName(request.resource.data.firstName)
+        && isValidName(request.resource.data.lastName)
+        && isValidName(request.resource.data.fullName)
+        && isValidCountry(request.resource.data.country)
+        && request.resource.data.get('uid', '') == resource.data.get('uid', '')
+        && request.resource.data.get('email', '') == resource.data.get('email', '')
+        && request.resource.data.get('referralCode', '') == resource.data.get('referralCode', '')
+        && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
+        && request.resource.data.get('role', null) == resource.data.get('role', null)
+        && request.resource.data.get('isAdmin', null) == resource.data.get('isAdmin', null);
+    }
+
+    // Controlled admin-only migration from legacy UID code to unique short code.
+    // Cannot overwrite an already-valid short referral code.
+    function validAdminLegacyCodeMigration(uid) {
+      return isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'referralCode',
+          'legacyReferralCode',
+          'referralCodeMigratedAt',
+          'updatedAt'
+        ])
+        && isValidShortCode(request.resource.data.referralCode)
+        && request.resource.data.referralCode != uid
+        && !isValidShortCode(resource.data.get('referralCode', ''))
+        && request.resource.data.get('legacyReferralCode', '') == resource.data.get('referralCode', '')
+        && existsAfter(/databases/$(database)/documents/referralCodes/$(request.resource.data.referralCode))
+        && getAfter(/databases/$(database)/documents/referralCodes/$(request.resource.data.referralCode)).data.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if validUserCreate(uid);
+      allow update: if validProfileUpdate(uid) || validAdminLegacyCodeMigration(uid);
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Collection 2: referralCodes/{code}
+    // =========================================================================
+
+    match /referralCodes/{code} {
+      // Allow availability check (resource == null) during registration transaction
+      // without exposing other users' existing referral code documents.
+      allow get: if isAdmin() || (isSignedIn() && (resource == null || resource.data.uid == request.auth.uid));
+      allow list: if isAdmin();
+
+      allow create: if (
+        // New user atomic registration reserving a unique short code
+        isSignedIn()
+        && isValidShortCode(code)
+        && code != request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.referralCode == code
+      ) || (
+        // Controlled admin migration reserving new short code or preserving legacy mapping
+        isAdmin()
+        && request.resource.data.uid is string
+        && request.resource.data.keys().hasAll(['uid', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt', 'isLegacy', 'replacedBy'])
+      );
+
+      allow update: if isAdmin()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isLegacy', 'replacedBy']);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Collection 3: referrals/{referralId} (Admin-only private master record)
+    // =========================================================================
+
+    function validFinancialMath(data) {
+      return data.originalProjectPrice is number
+        && data.originalProjectPrice > 0
+        && data.originalProjectPrice <= 1000000
+        && data.clientDiscountRate == 0.05
+        && data.commissionRate == 0.1
+        && data.clientDiscountAmount is number
+        && data.finalClientPrice is number
+        && data.commissionAmount is number
+        && data.rewardAmount is number
+        && math.round(data.clientDiscountAmount * 100) == math.round(data.originalProjectPrice * 5)
+        && math.round(data.finalClientPrice * 100) == math.round(data.originalProjectPrice * 100) - math.round(data.clientDiscountAmount * 100)
+        && math.round(data.commissionAmount * 100) == math.round(data.originalProjectPrice * 10)
+        && data.rewardAmount == data.commissionAmount;
+    }
+
+    function validReferralCreate(referralId) {
+      let data = request.resource.data;
+      return isAdmin()
+        && data.status == 'pending'
+        && data.paymentStatus == 'pending'
+        && data.projectStatus in ['not_started', 'in_progress']
+        && data.clientPaymentStatus == 'unpaid'
+        && validFinancialMath(data)
+        && data.referrerId is string
+        && data.referrerId.size() > 0
+        && exists(/databases/$(database)/documents/users/$(data.referrerId))
+        && data.referralCode is string
+        && data.referralCode.size() > 0
+        && data.referredBusinessName is string
+        && data.referredBusinessName.size() >= 1
+        && data.referredBusinessName.size() <= 140
+        && data.businessOwnerName is string
+        && data.businessOwnerName.size() >= 1
+        && data.businessOwnerName.size() <= 120
+        && isValidOptionalString(data.businessOwnerEmail, 160)
+        && isValidOptionalString(data.businessOwnerPhone, 40)
+        && data.businessDedupeKey is string
+        && data.businessDedupeKey.size() > 4
+        // Block self-referral when business owner email matches referrer email
+        && !(data.businessOwnerEmail.size() > 0
+          && data.referrerEmail is string
+          && data.businessOwnerEmail.lower() == data.referrerEmail.lower())
+        // Atomic consistency with user projection and business deduplication lock
+        && existsAfter(/databases/$(database)/documents/referralViews/$(data.referrerId)/items/$(referralId))
+        && existsAfter(/databases/$(database)/documents/referralDedupe/$(data.businessDedupeKey))
+        && (data.ownerEmailDedupeKey == '' || existsAfter(/databases/$(database)/documents/referralDedupe/$(data.ownerEmailDedupeKey)))
+        && (data.ownerPhoneDedupeKey == '' || existsAfter(/databases/$(database)/documents/referralDedupe/$(data.ownerPhoneDedupeKey)));
+    }
+
+    function validReferralPendingPriceUpdate(referralId) {
+      let data = request.resource.data;
+      let viewAfter = getAfter(/databases/$(database)/documents/referralViews/$(resource.data.referrerId)/items/$(referralId)).data;
+      return isAdmin()
+        && resource.data.status == 'pending'
+        && data.status == 'pending'
+        && validFinancialMath(data)
+        && data.priceUpdatedBy == request.auth.uid
+        && data.diff(resource.data).affectedKeys().hasOnly([
+          'originalProjectPrice',
+          'clientDiscountRate',
+          'clientDiscountAmount',
+          'finalClientPrice',
+          'commissionRate',
+          'commissionAmount',
+          'rewardAmount',
+          'priceUpdatedAt',
+          'priceUpdatedBy'
+        ])
+        && viewAfter.originalProjectPrice == data.originalProjectPrice
+        && viewAfter.commissionAmount == data.commissionAmount;
+    }
+
+    function validReferralProjectStatusUpdate(referralId) {
+      let data = request.resource.data;
+      let viewAfter = getAfter(/databases/$(database)/documents/referralViews/$(resource.data.referrerId)/items/$(referralId)).data;
+      return isAdmin()
+        && resource.data.status == 'pending'
+        && data.status == 'pending'
+        && data.projectStatus in ['not_started', 'in_progress', 'completed']
+        && data.diff(resource.data).affectedKeys().hasOnly([
+          'projectStatus',
+          'completedAt'
+        ])
+        && viewAfter.projectStatus == data.projectStatus;
+    }
+
+    function validReferralClientPaymentUpdate(referralId) {
+      let data = request.resource.data;
+      let viewAfter = getAfter(/databases/$(database)/documents/referralViews/$(resource.data.referrerId)/items/$(referralId)).data;
+      return isAdmin()
+        && resource.data.status == 'pending'
+        && data.status == 'pending'
+        && data.clientPaymentStatus in ['unpaid', 'paid']
+        && data.diff(resource.data).affectedKeys().hasOnly([
+          'clientPaymentStatus',
+          'clientPaidAt'
+        ])
+        && viewAfter.clientPaymentStatus == data.clientPaymentStatus;
+    }
+
+    function validReferralApprove(referralId) {
+      let data = request.resource.data;
+      let hasOriginalPrice = resource.data.get('originalProjectPrice', 0) is number
+        && resource.data.get('originalProjectPrice', 0) > 0;
+      let expectedCommissionPreserved = hasOriginalPrice
+        ? (data.commissionAmount == resource.data.commissionAmount
+            && data.rewardAmount == resource.data.commissionAmount
+            && math.round(data.commissionAmount * 100) == math.round(resource.data.originalProjectPrice * 10))
+        : (data.rewardAmount == resource.data.rewardAmount
+            && data.commissionAmount == resource.data.rewardAmount
+            && data.rewardAmount > 0);
+
+      return isAdmin()
+        && resource.data.status == 'pending'
+        // Enforce BOTH approval preconditions on the server: project completed AND client paid in full
+        && resource.data.get('projectStatus', '') == 'completed'
+        && resource.data.get('clientPaymentStatus', '') == 'paid'
+        && data.status == 'approved'
+        && expectedCommissionPreserved
+        && data.paymentStatus == 'pending'
+        && data.approvedBy == request.auth.uid
+        && data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'commissionAmount',
+          'rewardAmount',
+          'paymentStatus',
+          'approvedAt',
+          'approvedBy'
+        ])
+        && existsAfter(/databases/$(database)/documents/rewardTransactions/$(referralId + '_approved'))
+        && getAfter(/databases/$(database)/documents/rewardTransactions/$(referralId + '_approved')).data.amount == data.commissionAmount
+        && getAfter(/databases/$(database)/documents/referralViews/$(resource.data.referrerId)/items/$(referralId)).data.status == 'approved';
+    }
+
+    function validReferralReject(referralId) {
+      let data = request.resource.data;
+      return isAdmin()
+        && resource.data.status == 'pending'
+        && data.status == 'rejected'
+        && data.commissionAmount == 0
+        && data.rewardAmount == 0
+        && data.paymentStatus == 'not_eligible'
+        && data.rejectedBy == request.auth.uid
+        && isValidOptionalString(data.rejectionReason, 500)
+        && data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'commissionAmount',
+          'rewardAmount',
+          'paymentStatus',
+          'rejectionReason',
+          'rejectedAt',
+          'rejectedBy'
+        ])
+        && getAfter(/databases/$(database)/documents/referralViews/$(resource.data.referrerId)/items/$(referralId)).data.status == 'rejected';
+    }
+
+    function validReferralMarkPaid(referralId) {
+      let data = request.resource.data;
+      let preservedAmount = resource.data.get('commissionAmount', resource.data.get('rewardAmount', 0));
+      return isAdmin()
+        && resource.data.status == 'approved'
+        && resource.data.paymentStatus == 'pending'
+        && data.status == 'approved'
+        && preservedAmount is number
+        && preservedAmount > 0
+        && data.get('commissionAmount', data.get('rewardAmount', 0)) == preservedAmount
+        && data.paymentStatus == 'paid'
+        && data.paidBy == request.auth.uid
+        && isValidOptionalString(data.paymentMethod, 80)
+        && isValidOptionalString(data.transactionReference, 120)
+        && data.diff(resource.data).affectedKeys().hasOnly([
+          'paymentStatus',
+          'paidAt',
+          'paidBy',
+          'paymentMethod',
+          'transactionReference'
+        ])
+        && existsAfter(/databases/$(database)/documents/rewardTransactions/$(referralId + '_paid'))
+        && getAfter(/databases/$(database)/documents/rewardTransactions/$(referralId + '_paid')).data.amount == preservedAmount
+        && getAfter(/databases/$(database)/documents/referralViews/$(resource.data.referrerId)/items/$(referralId)).data.paymentStatus == 'paid';
+    }
+
+    function validReferralMigrationCodeSync() {
+      return isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'referralCode',
+          'migratedFromCode'
+        ])
+        && isValidShortCode(request.resource.data.referralCode);
+    }
+
+    match /referrals/{referralId} {
+      allow read: if isAdmin();
+      allow create: if validReferralCreate(referralId);
+      allow update: if validReferralPendingPriceUpdate(referralId)
+        || validReferralProjectStatusUpdate(referralId)
+        || validReferralClientPaymentUpdate(referralId)
+        || validReferralApprove(referralId)
+        || validReferralReject(referralId)
+        || validReferralMarkPaid(referralId)
+        || validReferralMigrationCodeSync();
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Collection 4: referralViews/{uid}/items/{referralId}
+    // Privacy-safe user projection (never contains owner email or phone)
+    // =========================================================================
+
+    function validReferralViewPayload() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'id',
+          'referralCode',
+          'businessName',
+          'businessOwnerName',
+          'status',
+          'rewardAmount',
+          'paymentStatus',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'referralCode',
+          'businessName',
+          'businessOwnerName',
+          'originalProjectPrice',
+          'commissionAmount',
+          'rewardAmount',
+          'projectStatus',
+          'clientPaymentStatus',
+          'status',
+          'paymentStatus',
+          'createdAt',
+          'completedAt',
+          'clientPaidAt',
+          'approvedAt',
+          'paidAt'
+        ])
+        && !('businessOwnerEmail' in data)
+        && !('businessOwnerPhone' in data)
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.paymentStatus in ['pending', 'paid', 'not_eligible']
+        && (!('projectStatus' in data) || data.projectStatus in ['not_started', 'in_progress', 'completed'])
+        && (!('clientPaymentStatus' in data) || data.clientPaymentStatus in ['unpaid', 'paid'])
+        && (!('originalProjectPrice' in data) || (data.originalProjectPrice is number && data.originalProjectPrice > 0 && data.originalProjectPrice <= 1000000))
+        && (!('commissionAmount' in data) || (data.commissionAmount is number && data.commissionAmount >= 0 && data.commissionAmount <= 100000))
+        && data.rewardAmount is number
+        && data.rewardAmount >= 0
+        && data.rewardAmount <= 100000;
+    }
+
+    match /referralViews/{uid}/items/{referralId} {
+      allow read: if isAdmin() || (isOwner(uid) && isEmailVerified());
+      allow create: if isAdmin() && validReferralViewPayload();
+      allow update: if isAdmin() && validReferralViewPayload();
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Collection 5: referralDedupe/{dedupeKey}
+    // =========================================================================
+
+    match /referralDedupe/{dedupeKey} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && !exists(/databases/$(database)/documents/referralDedupe/$(dedupeKey))
+        && request.resource.data.keys().hasOnly([
+          'referralId',
+          'type',
+          'referrerId',
+          'createdAt',
+          'createdBy'
+        ])
+        && request.resource.data.type in ['business', 'email', 'phone'];
+      allow update, delete: if false;
+    }
+
+    // =========================================================================
+    // Collection 6: rewardTransactions/{txId} (Immutable audit ledger)
+    // =========================================================================
+
+    function validRewardTransactionCreate(txId) {
+      let data = request.resource.data;
+      let refAfter = getAfter(/databases/$(database)/documents/referrals/$(data.referralId)).data;
+      let expectedAmount = refAfter.get('commissionAmount', refAfter.get('rewardAmount', 0));
+      return isAdmin()
+        && !exists(/databases/$(database)/documents/rewardTransactions/$(txId))
+        && data.keys().hasOnly([
+          'referralId',
+          'referrerId',
+          'amount',
+          'transactionType',
+          'createdAt',
+          'createdBy'
+        ])
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 100000
+        && data.amount == expectedAmount
+        && data.referrerId == refAfter.referrerId
+        && data.transactionType in ['approved', 'paid']
+        && data.createdBy == request.auth.uid
+        && txId == (data.referralId + '_' + data.transactionType);
+    }
+
+    match /rewardTransactions/{txId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && isEmailVerified() && resource.data.referrerId == request.auth.uid);
+      allow create: if validRewardTransactionCreate(txId);
+      allow update, delete: if false;
+    }
+
+    // =========================================================================
+    // Collection 7: projects/{projectDocId} (Strictly Admin-Only Master Record)
+    // Contains clientEmail, clientPhone, privateAdminNotes, referral links.
+    // =========================================================================
+
+    function isValidTrackingId(trackingId) {
+      return trackingId is string && trackingId.matches('^VWA-[0-9]{4}-[A-Z0-9]{6}$');
+    }
+
+    function isValidAttachmentUrl(url) {
+      return url is string && (
+        url == ''
+        || (url.size() <= 1000 && url.matches('^https://.*'))
+        || (url.size() <= 280000 && url.matches('^data:image/(jpeg|png|webp);base64,.*'))
+      );
+    }
+
+    function validPublicProjectPayload(trackingId) {
+      let data = request.resource.data;
+      return isValidTrackingId(trackingId)
+        && data.trackingId == trackingId
+        && data.keys().hasAll([
+          'trackingId',
+          'title',
+          'businessName',
+          'category',
+          'objective',
+          'agreedPrice',
+          'status',
+          'overallProgress',
+          'startDate',
+          'expectedDeliveryDate',
+          'milestones',
+          'deliverables',
+          'archived',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingId',
+          'title',
+          'businessName',
+          'category',
+          'objective',
+          'agreedPrice',
+          'status',
+          'overallProgress',
+          'startDate',
+          'expectedDeliveryDate',
+          'milestones',
+          'deliverables',
+          'archived',
+          'maskedEmailHint',
+          'createdAt',
+          'updatedAt',
+          'completedAt'
+        ])
+        && (!('maskedEmailHint' in data)
+          || (data.maskedEmailHint is string
+              && data.maskedEmailHint.size() <= 80
+              && (data.maskedEmailHint == '' || data.maskedEmailHint.matches('^••••[^@\\s]*@[^@\\s]+$'))))
+        // Defense-in-depth: strictly forbid PII, internal notes, referral info, or internal doc IDs
+        && !('clientEmail' in data)
+        && !('clientPhone' in data)
+        && !('clientName' in data)
+        && !('privateAdminNotes' in data)
+        && !('referralCode' in data)
+        && !('referralId' in data)
+        && !('referrerId' in data)
+        && !('referrerName' in data)
+        && !('projectDocId' in data)
+        && data.status in ['pending', 'in_progress', 'on_hold', 'completed', 'cancelled']
+        && data.agreedPrice is number && data.agreedPrice > 0 && data.agreedPrice <= 1000000
+        && data.overallProgress is number && data.overallProgress >= 0 && data.overallProgress <= 100;
+    }
+
+    match /projects/{projectDocId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && isValidTrackingId(request.resource.data.trackingId)
+        && request.resource.data.agreedPrice is number
+        && request.resource.data.agreedPrice > 0
+        && request.resource.data.status in ['pending', 'in_progress', 'on_hold', 'completed', 'cancelled']
+        && existsAfter(/databases/$(database)/documents/publicProjects/$(request.resource.data.trackingId));
+      allow update: if isAdmin()
+        // Project Tracking ID is immutable after creation
+        && request.resource.data.trackingId == resource.data.trackingId;
+      allow delete: if false;
+
+      match /adminHistory/{entryId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin();
+        allow update, delete: if false;
+      }
+    }
+
+    // =========================================================================
+    // Collection 8: publicProjects/{trackingId} (Client-Safe Bearer Projection)
+    // NEVER listable publicly; single-doc `get` requires exact unguessable ID.
+    // =========================================================================
+
+    match /publicProjects/{trackingId} {
+      allow get: if isAdmin() || isValidTrackingId(trackingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && !exists(/databases/$(database)/documents/publicProjects/$(trackingId))
+        && validPublicProjectPayload(trackingId);
+      allow update: if isAdmin()
+        && request.resource.data.trackingId == resource.data.trackingId
+        && validPublicProjectPayload(trackingId);
+      allow delete: if false;
+
+      match /updates/{updateId} {
+        allow read: if isAdmin()
+          || (isValidTrackingId(trackingId)
+              && exists(/databases/$(database)/documents/publicProjects/$(trackingId)));
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly([
+            'title',
+            'description',
+            'attachmentUrl',
+            'attachmentName',
+            'createdAt'
+          ])
+          && isValidAttachmentUrl(request.resource.data.attachmentUrl);
+        allow update, delete: if false;
+      }
+
+      // Edit requests & edit request history are strictly protected:
+      // Clients must verify the 6-digit email code via the server API to view or submit edit requests.
+      match /revisionRequests/{requestId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin();
+        allow update: if isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'adminResponse',
+            'updatedAt',
+            'completedAt'
+          ])
+          && request.resource.data.status in [
+            'submitted',
+            'under_review',
+            'approved',
+            'in_progress',
+            'completed',
+            'declined'
+          ]
+          && isValidOptionalString(request.resource.data.adminResponse, 2000);
+        allow delete: if false;
+      }
+
+      match /history/{eventId} {
+        allow read: if isAdmin()
+          || (isValidTrackingId(trackingId)
+              && exists(/databases/$(database)/documents/publicProjects/$(trackingId)));
+        allow create: if isAdmin();
+        allow update, delete: if false;
+      }
+    }
+
+    // =========================================================================
+    // Collection 9: projectOtpChallenges/{trackingId} (Server Admin SDK ONLY)
+    // Stores salted scrypt hashes of 6-digit verification codes; never client-readable.
+    // =========================================================================
+    match /projectOtpChallenges/{trackingId} {
+      allow read, write: if false;
+    }
+
+    // Default deny for everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

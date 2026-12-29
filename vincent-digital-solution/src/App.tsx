@@ -55,11 +55,17 @@ import {
   Rocket,
   Eye,
   Brush,
+  LogOut,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import vincentLogo from './assets/VincentWebAgency.png';
 import IntakeFormView from './components/IntakeFormView';
 import PortfolioCard from './components/PortfolioCard';
+import TrackProjectPage from './components/projects/TrackProjectPage';
+import AdminReferralDashboard from './components/referral/AdminReferralDashboard';
+import MemberReferralDashboardPage from './components/referral/MemberReferralDashboardPage';
+import ReferralProgramPage from './components/referral/ReferralProgramPage';
+import { useAuth } from './context/AuthContext';
 import { categories, getCategoryBySlug, isIndustrySlug } from './data/categories';
 import { getLocationBySlug, isLocationSlug, locations } from './data/locations';
 import { featuredProject, portfolioCategories, portfolioProjects } from './data/portfolio';
@@ -185,6 +191,7 @@ const homePortfolioProjects = [
 
 
 export default function App() {
+  const { user, signOutUser } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
@@ -193,6 +200,15 @@ export default function App() {
   const locationValid = Boolean(slug && isLocationSlug(slug));
   const onHome = pathname === '/' || pathname === '/contact';
   const isPortfolio = pathname === '/portfolio';
+  const isReferralProgram =
+    pathname === '/referral-program' || pathname === '/referrals';
+  const isReferralDashboard = pathname === '/referral-dashboard';
+  const isAdminProjects = pathname === '/admin/projects';
+  const isAdminReferrals = pathname === '/admin/referrals' || pathname === '/admin';
+  const isTrackProject =
+    pathname === '/track-project' ||
+    pathname === '/track' ||
+    pathname === '/track-my-project';
   const isLocationPage = locationValid;
   const isFormsPage = pathname === '/form' || pathname === '/forms';
   const showIntake = isFormsPage || slugValid;
@@ -210,7 +226,8 @@ export default function App() {
     email: '',
     websiteType: '',
     otherWebsiteType: '',
-    business: ''
+    business: '',
+    referralCode: ''
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -262,6 +279,15 @@ export default function App() {
     navigate('/contact');
   };
 
+  const handleGlobalLogout = async () => {
+    setIsMenuOpen(false);
+    try {
+      await signOutUser();
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
+  };
+
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -280,6 +306,9 @@ export default function App() {
     data.append('phone', formData.phone);
     data.append('email', formData.email);
     data.append('websiteType', formData.websiteType === 'Other' ? formData.otherWebsiteType : formData.websiteType);
+    if (formData.referralCode.trim()) {
+      data.append('referralCode', formData.referralCode.trim().toUpperCase());
+    }
 
     try {
       const response = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
@@ -298,7 +327,8 @@ export default function App() {
           email: '',
           websiteType: '',
           otherWebsiteType: '',
-          business: ''
+          business: '',
+          referralCode: ''
         });
       } else {
         const errorData = await response.json();
@@ -347,11 +377,26 @@ export default function App() {
     { name: 'Who We Help', href: '#who-we-help' },
     { name: 'Pricing', href: '#pricing' },
     { name: 'About', href: '#about' },
+    { name: 'Track My Project', to: '/track-project' },
+    { name: 'Referral Program', to: '/referral-program' },
     { name: 'Contact', to: '/contact' },
     { name: 'Forms', to: '/forms' },
   ];
 
-  if (pathname !== '/' && pathname !== '/portfolio' && pathname !== '/form' && pathname !== '/forms' && pathname !== '/contact' && !slugValid && !locationValid) {
+  if (
+    pathname !== '/' &&
+    pathname !== '/portfolio' &&
+    pathname !== '/form' &&
+    pathname !== '/forms' &&
+    pathname !== '/contact' &&
+    !isTrackProject &&
+    !isReferralProgram &&
+    !isReferralDashboard &&
+    !isAdminReferrals &&
+    !isAdminProjects &&
+    !slugValid &&
+    !locationValid
+  ) {
     return <Navigate to="/" replace />;
   }
 
@@ -441,14 +486,19 @@ export default function App() {
         </div>
         
         {/* Desktop Nav Links */}
-        <div className="hidden lg:flex gap-8 text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
+        <div className="hidden lg:flex gap-6 xl:gap-8 text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
           {navLinks.map((link) =>
             link.to ? (
               <Link
                 key={link.name}
                 to={link.to}
-                className={`hover:text-blue-600 transition-colors uppercase ${
-                  link.to === pathname ? 'text-blue-600' : ''
+                className={`hover:text-blue-600 transition-colors uppercase whitespace-nowrap ${
+                  link.to === pathname ||
+                  (link.to === '/track-project' && isTrackProject) ||
+                  (link.to === '/referral-program' &&
+                    (isReferralProgram || isReferralDashboard || isAdminReferrals || isAdminProjects))
+                    ? 'text-blue-600'
+                    : ''
                 }`}
               >
                 {link.name}
@@ -466,10 +516,20 @@ export default function App() {
           )}
         </div>
 
-        <div className="flex items-center gap-2 md:gap-4">
+        <div className="flex items-center gap-2 md:gap-3">
+          {user && (
+            <button
+              type="button"
+              onClick={handleGlobalLogout}
+              className="px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-200 text-slate-700 rounded-full text-[10px] md:text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 hover:border-red-300 hover:text-red-700 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <LogOut size={14} />
+              <span>Log Out</span>
+            </button>
+          )}
           <a 
             href="tel:8623354700"
-            className="px-4 py-2 md:px-6 md:py-2.5 bg-blue-950 text-white rounded-full text-[10px] md:text-sm font-black uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-blue-950/20 hover:bg-blue-900 transition-all active:scale-95"
+            className="px-4 py-2 md:px-6 md:py-2.5 bg-blue-950 text-white rounded-full text-[10px] md:text-sm font-black uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-blue-950/20 hover:bg-blue-900 transition-all active:scale-95 whitespace-nowrap"
           >
             <Phone size={14} className="md:w-4 md:h-4" />
             <span className="hidden xs:inline">Call Now</span>
@@ -524,6 +584,16 @@ export default function App() {
               >
                 Get Started
               </button>
+              {user && (
+                <button
+                  type="button"
+                  onClick={handleGlobalLogout}
+                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-bold py-3 hover:border-red-300 hover:text-red-700 transition-colors cursor-pointer"
+                >
+                  <LogOut size={18} />
+                  Log Out ({user.email})
+                </button>
+              )}
               <a 
                 href="tel:8623354700"
                 className="flex items-center justify-center gap-2 text-slate-600 font-bold py-3 mt-2 border-t border-slate-100"
@@ -799,6 +869,24 @@ export default function App() {
                           </motion.div>
                         )}
                       </AnimatePresence>
+
+                      <div className="col-span-2 space-y-1.5">
+                        <label
+                          htmlFor="contact-referral-code"
+                          className="block text-[11px] font-bold text-slate-400"
+                        >
+                          Do you have a referral code? <span className="font-normal text-slate-500">(Optional)</span>
+                        </label>
+                        <input
+                          id="contact-referral-code"
+                          type="text"
+                          name="referralCode"
+                          placeholder="Enter referral code (e.g. MV4821)"
+                          value={formData.referralCode}
+                          onChange={handleInputChange}
+                          className="w-full bg-slate-800/50 border-none rounded-xl p-3.5 text-xs font-bold font-mono uppercase tracking-wider focus:ring-2 focus:ring-orange-500 outline-none transition-all placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-500"
+                        />
+                      </div>
 
                       <button type="submit" className="col-span-2 py-4 bg-blue-600 hover:bg-blue-700 rounded-xl text-xs font-extrabold uppercase tracking-[0.2em] transition-all active:scale-[0.98] mt-1 shadow-lg shadow-blue-900/50">
                         Send Message & Submit
@@ -1354,49 +1442,107 @@ export default function App() {
             <IntakeFormView categories={categories} selectedCategory={intakeCategory} />
           </>
         )}
+        {isTrackProject && <TrackProjectPage />}
+        {isReferralProgram && <ReferralProgramPage />}
+        {isReferralDashboard && <MemberReferralDashboardPage />}
+        {(isAdminReferrals || isAdminProjects) && (
+          <AdminReferralDashboard initialSection={isAdminProjects ? 'projects' : 'referrals'} />
+        )}
       </main>
 
       {/* PRICING + ABOUT (home only) */}
       {onHome && (
       <>
       <section id="pricing" className="px-4 lg:px-6 mb-4 lg:mb-6">
-        <div className="bg-blue-50 rounded-[2.5rem] border border-blue-100 p-8 md:p-12 lg:p-16 relative overflow-hidden text-center">
-          <div className="absolute top-0 left-0 w-64 h-64 bg-blue-100 rounded-full -ml-32 -mt-32 blur-3xl opacity-50"></div>
-          
-          <div className="relative z-10 max-w-3xl mx-auto">
-            <span className="text-blue-600 font-extrabold tracking-[0.2em] uppercase text-[10px] mb-4 block">Fair & Transparent</span>
-            <h2 className="text-3xl md:text-5xl font-extrabold text-blue-950 font-display mb-8 leading-tight">
-              Pricing Built Around <span className="text-orange-500">Your Needs</span>
-            </h2>
-            <p className="text-slate-600 font-bold text-lg md:text-xl leading-relaxed mb-10">
-              The price of your project depends on the <span className="text-blue-900">complexity and specific goals</span> of the website you want to build. 
-            </p>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-              <div className="bg-white p-6 rounded-3xl shadow-sm border border-blue-100">
-                <div className="text-orange-500 font-black text-2xl mb-2 font-display">Custom</div>
-                <div className="text-xs font-extrabold text-slate-400 uppercase tracking-widest">Tailored Quotes</div>
+        <div className="bg-blue-50 rounded-[2.5rem] border border-blue-100 p-8 md:p-12 lg:p-16 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-64 h-64 bg-blue-100 rounded-full -ml-32 -mt-32 blur-3xl opacity-50 pointer-events-none"></div>
+
+          <div className="relative z-10 max-w-5xl mx-auto">
+            <div className="text-center max-w-3xl mx-auto">
+              <span className="text-blue-600 font-extrabold tracking-[0.2em] uppercase text-[10px] mb-4 block">
+                Fair &amp; Transparent
+              </span>
+              <h2 className="text-3xl md:text-5xl font-extrabold text-blue-950 font-display leading-tight">
+                Pricing Built Around <span className="text-orange-500">Your Needs</span>
+              </h2>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
+              {/* Option 1: Landing Page / Showcase Website */}
+              <div className="bg-white rounded-3xl border border-blue-100 p-8 md:p-10 shadow-sm flex flex-col justify-between transition-all hover:shadow-lg">
+                <div>
+                  <h3 className="text-xl md:text-2xl font-display font-extrabold text-blue-950">
+                    Landing Page / Showcase Website
+                  </h3>
+
+                  <div className="mt-6 pb-6 border-b border-slate-100">
+                    <span className="text-xs font-bold uppercase tracking-widest text-slate-400 block mb-1">
+                      Price
+                    </span>
+                    <div className="text-4xl md:text-5xl font-display font-extrabold text-blue-950 tabular-nums">
+                      $300
+                    </div>
+                  </div>
+
+                  <p className="mt-6 text-slate-600 text-base leading-relaxed">
+                    Perfect for businesses looking to establish a professional online presence.
+                    Showcase your business, highlight your services, introduce your company, and
+                    make it easy for potential customers to contact you.
+                  </p>
+                </div>
+
+                <div className="mt-8 pt-2">
+                  <button
+                    type="button"
+                    onClick={scrollToContact}
+                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-blue-950 hover:bg-blue-900 text-white font-extrabold rounded-2xl shadow-lg shadow-blue-950/15 transition-all active:scale-[0.98] uppercase tracking-widest text-xs md:text-sm cursor-pointer"
+                  >
+                    Get a Free Quote
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
               </div>
-              <div className="bg-white p-6 rounded-3xl shadow-sm border border-blue-100">
-                <div className="text-blue-900 font-black text-2xl mb-2 font-display">Simple</div>
-                <div className="text-xs font-extrabold text-slate-400 uppercase tracking-widest">No Hidden Fees</div>
-              </div>
-              <div className="bg-white p-6 rounded-3xl shadow-sm border border-blue-100">
-                <div className="text-blue-900 font-black text-2xl mb-2 font-display">Valuable</div>
-                <div className="text-xs font-extrabold text-slate-400 uppercase tracking-widest">Growth Driven</div>
+
+              {/* Option 2: Business Website */}
+              <div className="bg-blue-950 text-white rounded-3xl border border-blue-900 p-8 md:p-10 shadow-xl shadow-blue-950/15 flex flex-col justify-between transition-all hover:shadow-2xl">
+                <div>
+                  <h3 className="text-xl md:text-2xl font-display font-extrabold text-white">
+                    Business Website
+                  </h3>
+
+                  <div className="mt-6 pb-6 border-b border-white/15">
+                    <span className="text-xs font-bold uppercase tracking-widest text-orange-300 block mb-1">
+                      Starting at
+                    </span>
+                    <div className="text-4xl md:text-5xl font-display font-extrabold text-orange-400 tabular-nums">
+                      $500
+                    </div>
+                  </div>
+
+                  <p className="mt-6 text-blue-100 text-base leading-relaxed">
+                    Designed for businesses that need more than a basic online presence. Includes
+                    additional functionality such as contact forms, appointment booking, online
+                    reservations, service request forms, and other custom features.
+                  </p>
+                </div>
+
+                <div className="mt-8 pt-2">
+                  <button
+                    type="button"
+                    onClick={scrollToContact}
+                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-orange-500 hover:bg-orange-600 text-white font-extrabold rounded-2xl shadow-lg shadow-orange-950/20 transition-all active:scale-[0.98] uppercase tracking-widest text-xs md:text-sm cursor-pointer"
+                  >
+                    Get a Free Quote
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
               </div>
             </div>
 
-            <p className="text-slate-500 font-medium mb-8 italic">
-              "We believe in providing real value for local businesses. As we move forward and discuss your vision, we'll provide a straightforward quote that fits your budget and goals."
+            <p className="mt-8 max-w-2xl mx-auto text-center text-sm md:text-base text-slate-600 font-medium leading-relaxed">
+              Final pricing depends on the website&apos;s complexity, number of pages, and required
+              features. Contact us for a personalized quote.
             </p>
-            
-            <button 
-              onClick={scrollToContact}
-              className="px-10 py-4 bg-blue-900 text-white font-extrabold rounded-2xl shadow-xl shadow-blue-900/20 hover:scale-105 active:scale-95 transition-all uppercase tracking-widest text-sm"
-            >
-              Let's Discuss Your Project
-            </button>
           </div>
         </div>
       </section>
@@ -1467,6 +1613,8 @@ export default function App() {
           <Link to="/barbers" className="hover:text-blue-600">Salons &amp; barbers</Link>
           <Link to="/restaurants" className="hover:text-blue-600">Restaurants</Link>
           <Link to="/portfolio" className="hover:text-blue-600">Portfolio</Link>
+          <Link to="/track-project" className="hover:text-orange-600">Track My Project</Link>
+          <Link to="/referral-program" className="hover:text-orange-600">Referral Program</Link>
         </nav>
         <div className="flex flex-col md:flex-row justify-between items-center gap-6">
         <div className="flex items-center gap-3">

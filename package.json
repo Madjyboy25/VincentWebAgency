@@ -1,0 +1,24 @@
+{
+  "name": "vincent-web-agency",
+  "private": true,
+  "workspaces": [
+    "vincent-digital-solution"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=vincent-digital-solution",
+    "start": "npm run start --workspace=vincent-digital-solution",
+    "build": "npm run build --workspace=vincent-digital-solution",
+    "preview": "npm run preview --workspace=vincent-digital-solution",
+    "lint": "npm run lint --workspace=vincent-digital-solution"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
+  },
+  "dependencies": {
+    "@types/nodemailer": "^8.0.2",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
+    "nodemailer": "^11.4.1"
+  }
+}

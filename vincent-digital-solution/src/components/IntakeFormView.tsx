@@ -163,6 +163,7 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
     projectPhotos: '',
     cleaningType: '',
     recurringService: false,
+    referralCode: '',
   });
   
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -546,6 +547,21 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
                     <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Anything else you'd like me to know?</label>
                     <textarea name="additionalInfo" rows={4} value={formData.additionalInfo} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="Share anything else helpful for planning your website." />
                   </div>
+
+                  <div className="space-y-2 md:col-span-2">
+                    <label htmlFor="intake-other-referral-code" className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                      Do you have a referral code? (Optional)
+                    </label>
+                    <input
+                      id="intake-other-referral-code"
+                      type="text"
+                      name="referralCode"
+                      value={formData.referralCode}
+                      onChange={handleInputChange}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold font-mono uppercase tracking-wider focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-300"
+                      placeholder="Enter referral code (e.g. MV4821)"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -869,6 +885,20 @@ export default function IntakeFormView({ categories, selectedCategory }: IntakeF
                 <div className="space-y-2">
                   <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Additional Notes</label>
                   <textarea name="additionalNotes" rows={3} value={formData.additionalNotes} onChange={handleInputChange} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold" placeholder="Anything else we should know?" />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="intake-referral-code" className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                    Do you have a referral code? (Optional)
+                  </label>
+                  <input
+                    id="intake-referral-code"
+                    type="text"
+                    name="referralCode"
+                    value={formData.referralCode}
+                    onChange={handleInputChange}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-bold font-mono uppercase tracking-wider focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-300"
+                    placeholder="Enter referral code (e.g. MV4821)"
+                  />
                 </div>
               </div>
             </div>
