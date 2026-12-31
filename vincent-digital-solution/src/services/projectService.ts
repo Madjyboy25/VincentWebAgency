@@ -513,8 +513,10 @@ export async function updateProjectMilestones(
   projectDocId: string,
   milestones: ProjectMilestone[],
   manualProgress?: number
-): Promise<void> {
+): Promise<{ autoCompleted: boolean; syncedReferralCompleted: boolean }> {
   const projectRef = doc(db, 'projects', projectDocId);
+  let autoCompleted = false;
+  let syncedReferralCompleted = false;
 
   await runTransaction(db, async (tx) => {
     const projectSnap = await tx.get(projectRef);
@@ -548,24 +550,93 @@ export async function updateProjectMilestones(
         ? Math.max(0, Math.min(100, Math.round(manualProgress)))
         : computeMilestoneProgress(normalizedMilestones);
 
-    tx.update(projectRef, {
+    const allMilestonesCompleted =
+      normalizedMilestones.length > 0 &&
+      normalizedMilestones.every((m) => m.status === 'completed');
+
+    const shouldAutoComplete =
+      allMilestonesCompleted &&
+      progressValue === 100 &&
+      existing.status !== 'completed' &&
+      existing.status !== 'cancelled';
+
+    // Optional referral completion sync when auto-completing (reads MUST happen before writes)
+    let linkedReferralRef = null;
+    let linkedReferralViewRef = null;
+    let shouldSyncReferral = false;
+    let linkedReferralViewExists = false;
+
+    if (shouldAutoComplete && existing.referralId) {
+      linkedReferralRef = doc(db, 'referrals', existing.referralId);
+      const linkedReferralSnap = await tx.get(linkedReferralRef);
+      if (linkedReferralSnap.exists()) {
+        const refData = linkedReferralSnap.data() as ReferralRecord;
+        if (refData.status === 'pending' && refData.projectStatus !== 'completed') {
+          shouldSyncReferral = true;
+          linkedReferralViewRef = doc(
+            db,
+            'referralViews',
+            refData.referrerId,
+            'items',
+            existing.referralId
+          );
+          const viewSnap = await tx.get(linkedReferralViewRef);
+          linkedReferralViewExists = viewSnap.exists();
+        }
+      }
+    }
+
+    const projectUpdates: Record<string, unknown> = {
       milestones: normalizedMilestones,
       overallProgress: progressValue,
       updatedAt: serverTimestamp(),
       updatedBy: adminUid,
-    });
+    };
 
-    tx.update(publicRef, {
+    const publicUpdates: Record<string, unknown> = {
       milestones: normalizedMilestones,
       overallProgress: progressValue,
       updatedAt: serverTimestamp(),
-    });
+    };
+
+    if (shouldAutoComplete) {
+      const completedAtVal = existing.completedAt || serverTimestamp();
+      projectUpdates.status = 'completed';
+      projectUpdates.completedAt = completedAtVal;
+      publicUpdates.status = 'completed';
+      publicUpdates.completedAt = completedAtVal;
+      autoCompleted = true;
+    }
+
+    tx.update(projectRef, projectUpdates);
+    tx.update(publicRef, publicUpdates);
 
     for (const completedTitle of newlyCompletedTitles) {
       const pubHistRef = doc(collection(db, 'publicProjects', existing.trackingId, 'history'));
       tx.set(pubHistRef, {
         eventType: 'Milestone Completed' as ProjectPublicEventType,
         summary: `Milestone completed: ${completedTitle}.`,
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    if (shouldAutoComplete) {
+      const completedPubHistRef = doc(
+        collection(db, 'publicProjects', existing.trackingId, 'history')
+      );
+      tx.set(completedPubHistRef, {
+        eventType: 'Project Completed' as ProjectPublicEventType,
+        summary: 'All milestones reached 100%. Your website project is now completed.',
+        createdAt: serverTimestamp(),
+      });
+
+      const statusAdminHistRef = doc(collection(db, 'projects', projectDocId, 'adminHistory'));
+      tx.set(statusAdminHistRef, {
+        action: 'Project Auto-Completed (All Milestones 100%)',
+        previousValue: formatManagedProjectStatus(existing.status),
+        newValue: 'Completed',
+        adminUid,
+        adminEmail,
         createdAt: serverTimestamp(),
       });
     }
@@ -582,7 +653,32 @@ export async function updateProjectMilestones(
       adminEmail,
       createdAt: serverTimestamp(),
     });
+
+    if (shouldSyncReferral && linkedReferralRef && linkedReferralViewRef) {
+      tx.update(linkedReferralRef, {
+        projectStatus: 'completed',
+        completedAt: serverTimestamp(),
+      });
+      if (linkedReferralViewExists) {
+        tx.update(linkedReferralViewRef, {
+          projectStatus: 'completed',
+          completedAt: serverTimestamp(),
+        });
+      }
+      const syncAuditRef = doc(collection(db, 'projects', projectDocId, 'adminHistory'));
+      tx.set(syncAuditRef, {
+        action: 'Linked Referral Marked Project Completed',
+        previousValue: 'In Progress / Not Started',
+        newValue: `Referral ${existing.referralId} projectStatus = completed (Commission remains Pending manual approval)`,
+        adminUid,
+        adminEmail,
+        createdAt: serverTimestamp(),
+      });
+      syncedReferralCompleted = true;
+    }
   });
+
+  return { autoCompleted, syncedReferralCompleted };
 }
 
 export async function updatePrivateAdminNotes(

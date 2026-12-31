@@ -51,6 +51,7 @@ import type {
 } from '../../types/project';
 import {
   compressImageFileToDataUrl,
+  ensureDomainMilestone,
   formatDateString,
   formatDateTimeTimestamp,
   formatManagedProjectStatus,
@@ -761,9 +762,9 @@ export default function TrackProjectPage() {
                 />
               </div>
 
-              {/* Visual 6-Milestone Timeline */}
+              {/* Visual Milestone Timeline */}
               <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
-                {project.milestones.map((m, idx) => {
+                {ensureDomainMilestone(project.milestones).map((m, idx) => {
                   const isActive = m.status === 'in_progress';
                   const isDone = m.status === 'completed';
                   const isHold = m.status === 'on_hold';

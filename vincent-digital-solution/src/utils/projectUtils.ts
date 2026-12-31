@@ -52,6 +52,7 @@ export function createDefaultMilestones(): ProjectMilestone[] {
     'Website Development',
     'Client Review',
     'Revisions and Improvements',
+    'Client Provide Domain Name',
     'Final Delivery',
   ];
   return titles.map((title, idx) => ({
@@ -61,6 +62,56 @@ export function createDefaultMilestones(): ProjectMilestone[] {
     status: 'not_started',
     updatedAt: null,
   }));
+}
+
+/**
+ * Ensures older projects created before "Client Provide Domain Name" existed
+ * automatically display it between "Revisions and Improvements" and "Final Delivery".
+ */
+export function ensureDomainMilestone(milestones: ProjectMilestone[]): ProjectMilestone[] {
+  if (!milestones || milestones.length === 0) {
+    return createDefaultMilestones();
+  }
+
+  const alreadyHasDomain = milestones.some((m) => {
+    const t = m.title.trim().toLowerCase();
+    return t === 'client provide domain name' || t === 'client provided domain name';
+  });
+
+  if (alreadyHasDomain) {
+    return milestones.map((m, idx) => ({ ...m, order: idx + 1 }));
+  }
+
+  const allAlreadyDone = milestones.every((m) => m.status === 'completed');
+  const domainMilestone: ProjectMilestone = {
+    id: 'm_domain',
+    order: 0,
+    title: 'Client Provide Domain Name',
+    status: allAlreadyDone ? 'completed' : 'not_started',
+    updatedAt: null,
+  };
+
+  const finalDeliveryIdx = milestones.findIndex(
+    (m) => m.title.trim().toLowerCase() === 'final delivery'
+  );
+  const revisionsIdx = milestones.findIndex(
+    (m) => m.title.trim().toLowerCase() === 'revisions and improvements'
+  );
+
+  let insertAt = milestones.length;
+  if (finalDeliveryIdx >= 0) {
+    insertAt = finalDeliveryIdx;
+  } else if (revisionsIdx >= 0) {
+    insertAt = revisionsIdx + 1;
+  }
+
+  const next = [
+    ...milestones.slice(0, insertAt),
+    domainMilestone,
+    ...milestones.slice(insertAt),
+  ];
+
+  return next.map((m, idx) => ({ ...m, order: idx + 1 }));
 }
 
 export function normalizeTrackingId(raw: string): string {

@@ -53,6 +53,7 @@ import type { ReferralRecord } from '../../types/referral';
 import {
   compressImageFileToDataUrl,
   computeMilestoneProgress,
+  ensureDomainMilestone,
   formatDateString,
   formatDateTimeTimestamp,
   formatManagedProjectStatus,
@@ -134,7 +135,9 @@ export default function AdminProjectDetailPanel({
   >(null);
 
   // Milestones State
-  const [milestones, setMilestones] = useState<ProjectMilestone[]>(project.milestones || []);
+  const [milestones, setMilestones] = useState<ProjectMilestone[]>(() =>
+    ensureDomainMilestone(project.milestones || [])
+  );
   const [progressValue, setProgressValue] = useState<number>(project.overallProgress || 0);
   const [savingMilestones, setSavingMilestones] = useState(false);
 
@@ -178,10 +181,15 @@ export default function AdminProjectDetailPanel({
     setReferralId(project.referralId || '');
     setReferrerId(project.referrerId || '');
     setReferrerName(project.referrerName || '');
-    setMilestones(project.milestones || []);
+    setMilestones(ensureDomainMilestone(project.milestones || []));
     setProgressValue(project.overallProgress || 0);
     setPrivateNotes(project.privateAdminNotes || '');
   }, [project.id]);
+
+  useEffect(() => {
+    setStatus(project.status);
+    setProgressValue(project.overallProgress || 0);
+  }, [project.status, project.overallProgress]);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -352,11 +360,35 @@ export default function AdminProjectDetailPanel({
     });
   };
 
+  const allMilestonesComplete =
+    milestones.length > 0 && milestones.every((m) => m.status === 'completed');
+
   const handleSaveMilestones = async () => {
     setSavingMilestones(true);
     try {
-      await updateProjectMilestones(adminUid, adminEmail, project.id, milestones, progressValue);
-      onNotify('success', 'Project milestones and progress saved.');
+      const { autoCompleted, syncedReferralCompleted } = await updateProjectMilestones(
+        adminUid,
+        adminEmail,
+        project.id,
+        milestones,
+        progressValue
+      );
+      if (autoCompleted) {
+        setStatus('completed');
+        if (syncedReferralCompleted) {
+          onNotify(
+            'success',
+            'All milestones reached 100%! Project automatically marked Completed & linked referral updated (commission remains Pending manual approval).'
+          );
+        } else {
+          onNotify(
+            'success',
+            'All milestones reached 100%! Project automatically marked Completed.'
+          );
+        }
+      } else {
+        onNotify('success', 'Project milestones and progress saved.');
+      }
     } catch (err) {
       onNotify('error', formatFirebaseError(err));
     } finally {
@@ -886,6 +918,16 @@ export default function AdminProjectDetailPanel({
                 style={{ width: `${progressValue}%` }}
               />
             </div>
+            {allMilestonesComplete &&
+              progressValue === 100 &&
+              project.status !== 'completed' &&
+              project.status !== 'cancelled' && (
+                <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                  All milestones are 100% complete. Clicking Save will automatically mark this
+                  project as Completed (you can still change the status manually anytime in the
+                  Overview tab).
+                </p>
+              )}
           </div>
 
           <div className="space-y-3">
@@ -896,7 +938,7 @@ export default function AdminProjectDetailPanel({
               >
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-xl bg-blue-950 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                    0{m.order}
+                    {String(m.order).padStart(2, '0')}
                   </span>
                   <div>
                     <p className="text-sm font-bold text-blue-950">{m.title}</p>
