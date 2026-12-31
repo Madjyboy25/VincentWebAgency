@@ -4,14 +4,17 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  BookOpen,
   Calendar,
   Check,
   CheckCircle2,
   Circle,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   FileCheck2,
+  FileText,
   FolderSearch,
   History,
   Image as ImageIcon,
@@ -23,6 +26,7 @@ import {
   Mail,
   MessageSquare,
   PauseCircle,
+  Phone,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -31,9 +35,11 @@ import {
 } from 'lucide-react';
 import { PageSeo } from '../../seo/PageSeo';
 import {
+  downloadProjectHandoverGuidePdf,
   fetchVerifiedRevisionRequests,
   lookupPublicProjectByTrackingId,
   requestProjectVerificationCode,
+  sendHandoverGuideToClientEmail,
   submitVerifiedRevisionRequest,
   subscribeToProjectPublicHistory,
   subscribeToProjectUpdates,
@@ -178,6 +184,14 @@ export default function TrackProjectPage() {
     text: string;
   } | null>(null);
 
+  // Website Handover Guide PDF & Email State
+  const [sendingGuideEmail, setSendingGuideEmail] = useState(false);
+  const [downloadingGuidePdf, setDownloadingGuidePdf] = useState(false);
+  const [guideEmailFeedback, setGuideEmailFeedback] = useState<{
+    tone: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
   const resetVerificationState = () => {
     setVerificationToken(null);
     setVerifiedEmailMask('');
@@ -192,6 +206,7 @@ export default function TrackProjectPage() {
     const normalized = normalizeTrackingId(rawId);
     setLookupError(null);
     setRequestFeedback(null);
+    setGuideEmailFeedback(null);
 
     if (!normalized) {
       setLookupError('Please enter your Project ID (for example, VWA-2026-A83F21).');
@@ -384,6 +399,47 @@ export default function TrackProjectPage() {
     } finally {
       setCompressingImg(false);
       e.target.value = '';
+    }
+  };
+
+  const handleSendGuideToMyEmail = async () => {
+    if (!project) return;
+    setSendingGuideEmail(true);
+    setGuideEmailFeedback(null);
+    try {
+      const res = await sendHandoverGuideToClientEmail(project.trackingId);
+      setGuideEmailFeedback({
+        tone: 'success',
+        text: res.maskedEmail
+          ? `The guide has been sent to your email address (${res.maskedEmail}).`
+          : 'The guide has been sent to your email address.',
+      });
+    } catch (err) {
+      setGuideEmailFeedback({
+        tone: 'error',
+        text: formatFirebaseError(err),
+      });
+    } finally {
+      setSendingGuideEmail(false);
+    }
+  };
+
+  const handleDownloadGuidePdf = async () => {
+    if (!project) return;
+    setDownloadingGuidePdf(true);
+    setGuideEmailFeedback(null);
+    try {
+      await downloadProjectHandoverGuidePdf(
+        project.trackingId,
+        project.handoverGuide?.fileName
+      );
+    } catch (err) {
+      setGuideEmailFeedback({
+        tone: 'error',
+        text: formatFirebaseError(err),
+      });
+    } finally {
+      setDownloadingGuidePdf(false);
     }
   };
 
@@ -927,6 +983,147 @@ export default function TrackProjectPage() {
                       )}
                     </article>
                   ))}
+                </div>
+              )}
+            </section>
+
+            {/* SECTION C2: WEBSITE HANDOVER GUIDE (PDF) */}
+            <section
+              aria-labelledby="portal-guide-heading"
+              className="rounded-[2.25rem] bg-white border border-slate-200 p-6 md:p-8 shadow-sm space-y-6"
+            >
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-orange-600">
+                  Post-Delivery Documentation
+                </span>
+                <h2
+                  id="portal-guide-heading"
+                  className="text-2xl font-display font-extrabold text-blue-950 mt-0.5 flex items-center gap-2"
+                >
+                  <BookOpen size={22} className="text-orange-600 shrink-0" />
+                  Website Handover Guide
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1.5 max-w-2xl leading-relaxed">
+                  Everything you need to manage and use your new website—including step-by-step
+                  instructions, the tools powering your site, your Project ID, and Vincent Web
+                  Agency support details.
+                </p>
+              </div>
+
+              {guideEmailFeedback && (
+                <div
+                  role="status"
+                  className={`rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold flex items-start gap-2.5 ${
+                    guideEmailFeedback.tone === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-red-200 bg-red-50 text-red-800'
+                  }`}
+                >
+                  {guideEmailFeedback.tone === 'success' ? (
+                    <CheckCircle2 size={16} className="shrink-0 mt-0.5 text-emerald-600" />
+                  ) : (
+                    <AlertCircle size={16} className="shrink-0 mt-0.5 text-red-600" />
+                  )}
+                  <span>{guideEmailFeedback.text}</span>
+                </div>
+              )}
+
+              {!project.handoverGuide?.fileName ? (
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                  <p className="text-sm font-bold text-slate-700">
+                    Handover guide PDF not uploaded yet
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1 max-w-lg mx-auto">
+                    Once your website is ready for delivery, Vincent Web Agency will upload your
+                    Website Handover Guide PDF here and email you a copy automatically.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-5 md:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <div className="w-12 h-12 rounded-2xl bg-blue-950 text-orange-400 flex items-center justify-center shrink-0">
+                        <FileText size={22} />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
+                          PDF Guide Ready
+                        </span>
+                        <h3 className="text-base font-bold text-blue-950 truncate mt-0.5">
+                          {project.handoverGuide.fileName}
+                        </h3>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          {(project.handoverGuide.fileSizeBytes / 1024).toFixed(0)} KB
+                          {project.handoverGuide.updatedAt && (
+                            <span>
+                              {' '}
+                              · Updated{' '}
+                              {formatDateString(project.handoverGuide.updatedAt.slice(0, 10))}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={downloadingGuidePdf}
+                        onClick={handleDownloadGuidePdf}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-xs font-bold text-white hover:bg-orange-600 transition-colors disabled:opacity-60 cursor-pointer"
+                      >
+                        {downloadingGuidePdf ? (
+                          <Loader2 size={15} className="animate-spin" />
+                        ) : (
+                          <Download size={15} />
+                        )}
+                        {downloadingGuidePdf ? 'Preparing PDF...' : 'Download PDF Guide'}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={sendingGuideEmail}
+                        onClick={handleSendGuideToMyEmail}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-950 px-5 py-3 text-xs font-bold text-white hover:bg-blue-900 transition-colors disabled:opacity-60 cursor-pointer"
+                      >
+                        {sendingGuideEmail ? (
+                          <Loader2 size={15} className="animate-spin" />
+                        ) : (
+                          <Mail size={15} />
+                        )}
+                        {sendingGuideEmail ? 'Sending Guide...' : 'Send to My Email'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Agency Reference & Support Strip */}
+                  <div className="rounded-2xl bg-blue-950 text-white p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-bold uppercase tracking-widest text-orange-400">
+                        Vincent Web Agency Support &amp; Reference
+                      </span>
+                      <p className="text-xs text-slate-300">
+                        Project ID:{' '}
+                        <span className="font-mono font-bold text-white">{project.trackingId}</span>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
+                      <a
+                        href="mailto:contact@vincentwebagency.com"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3.5 py-2 text-white transition-colors"
+                      >
+                        <Mail size={13} className="text-orange-400" />
+                        contact@vincentwebagency.com
+                      </a>
+                      <a
+                        href="tel:8623354700"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3.5 py-2 text-white transition-colors"
+                      >
+                        <Phone size={13} className="text-orange-400" />
+                        (862) 335-4700
+                      </a>
+                    </div>
+                  </div>
                 </div>
               )}
             </section>

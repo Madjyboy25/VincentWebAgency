@@ -3,17 +3,21 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  BookOpen,
   Check,
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   FileCheck2,
+  FileText,
   History,
   Image as ImageIcon,
   Link2,
   Loader2,
   Lock,
+  Mail,
   MessageSquare,
   Milestone,
   Save,
@@ -21,12 +25,15 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { auth } from '../../firebase/config';
 import {
   addProjectDeliverable,
+  downloadProjectHandoverGuidePdf,
   fetchReferralsByReferrer,
   publishProjectUpdate,
   removeProjectDeliverable,
   reviewRevisionRequest,
+  sendHandoverGuideAsAdmin,
   setProjectArchived,
   subscribeToProjectAdminHistory,
   subscribeToProjectPublicHistory,
@@ -35,6 +42,7 @@ import {
   updatePrivateAdminNotes,
   updateProjectDetails,
   updateProjectMilestones,
+  uploadProjectHandoverGuidePdf,
 } from '../../services/projectService';
 import { verifyReferralCode } from '../../services/referralService';
 import type {
@@ -76,6 +84,7 @@ export type ProjectDetailTab =
   | 'overview'
   | 'milestones'
   | 'updates'
+  | 'guide'
   | 'requests'
   | 'history'
   | 'notes';
@@ -164,6 +173,12 @@ export default function AdminProjectDetailPanel({
   const [privateNotes, setPrivateNotes] = useState(project.privateAdminNotes || '');
   const [savingNotes, setSavingNotes] = useState(false);
 
+  // Website Handover Guide PDF State
+  const [selectedGuidePdf, setSelectedGuidePdf] = useState<File | null>(null);
+  const [uploadingGuidePdf, setUploadingGuidePdf] = useState(false);
+  const [resendingGuide, setResendingGuide] = useState(false);
+  const [downloadingGuide, setDownloadingGuide] = useState(false);
+
   // Sync form state when switching to a different project
   useEffect(() => {
     setBusinessName(project.businessName);
@@ -184,6 +199,7 @@ export default function AdminProjectDetailPanel({
     setMilestones(ensureDomainMilestone(project.milestones || []));
     setProgressValue(project.overallProgress || 0);
     setPrivateNotes(project.privateAdminNotes || '');
+    setSelectedGuidePdf(null);
   }, [project.id]);
 
   useEffect(() => {
@@ -517,6 +533,101 @@ export default function AdminProjectDetailPanel({
     }
   };
 
+  const handleSelectGuidePdf = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      onNotify('error', 'Please select a valid PDF file (.pdf).');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 3.5 * 1024 * 1024) {
+      onNotify('error', 'PDF file must be 3.5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    setSelectedGuidePdf(file);
+    e.target.value = '';
+  };
+
+  const handleUploadAndEmailGuidePdf = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedGuidePdf) {
+      onNotify('error', 'Please choose a PDF file to upload first.');
+      return;
+    }
+    setUploadingGuidePdf(true);
+    try {
+      const { trackingId, fileName } = await uploadProjectHandoverGuidePdf(
+        adminUid,
+        adminEmail,
+        project.id,
+        selectedGuidePdf
+      );
+      setSelectedGuidePdf(null);
+
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        onNotify(
+          'info',
+          `PDF "${fileName}" uploaded to the portal. Sign in again to email it to the client.`
+        );
+        return;
+      }
+
+      try {
+        const res = await sendHandoverGuideAsAdmin(trackingId, idToken);
+        onNotify(
+          'success',
+          `PDF "${fileName}" uploaded & emailed to the project owner (${res.maskedEmail}).`
+        );
+      } catch (mailErr) {
+        onNotify(
+          'info',
+          `PDF "${fileName}" uploaded to the portal, but the email could not be sent right now: ${formatFirebaseError(mailErr)}`
+        );
+      }
+    } catch (err) {
+      onNotify('error', formatFirebaseError(err));
+    } finally {
+      setUploadingGuidePdf(false);
+    }
+  };
+
+  const handleResendGuideEmail = async () => {
+    setResendingGuide(true);
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        onNotify('error', 'Your admin session expired. Please refresh and try again.');
+        return;
+      }
+      const res = await sendHandoverGuideAsAdmin(project.trackingId, idToken);
+      onNotify(
+        'success',
+        `Website Handover Guide PDF resent to the project owner (${res.maskedEmail}).`
+      );
+    } catch (err) {
+      onNotify('error', formatFirebaseError(err));
+    } finally {
+      setResendingGuide(false);
+    }
+  };
+
+  const handleDownloadGuidePdf = async () => {
+    setDownloadingGuide(true);
+    try {
+      await downloadProjectHandoverGuidePdf(
+        project.trackingId,
+        project.handoverGuide?.fileName
+      );
+    } catch (err) {
+      onNotify('error', formatFirebaseError(err));
+    } finally {
+      setDownloadingGuide(false);
+    }
+  };
+
   const handleConfirmArchiveToggle = async (archived: boolean) => {
     setSavingOverview(true);
     try {
@@ -617,6 +728,11 @@ export default function AdminProjectDetailPanel({
               ['overview', 'Overview & Edit', FileCheck2],
               ['milestones', `Milestones (${project.overallProgress}%)`, Milestone],
               ['updates', `Updates & Deliverables (${updates.length})`, Upload],
+              [
+                'guide',
+                project.handoverGuide ? 'Handover Guide ✓' : 'Handover Guide',
+                BookOpen,
+              ],
               [
                 'requests',
                 `Edit Requests (${requests.length}${openRequestsCount ? ` · ${openRequestsCount} open` : ''})`,
@@ -1469,6 +1585,138 @@ export default function AdminProjectDetailPanel({
             {formatDateString(project.expectedDeliveryDate)}
           </p>
         </div>
+      )}
+
+      {/* Tab: Website Handover Guide (PDF Upload Only) */}
+      {activeTab === 'guide' && (
+        <form
+          onSubmit={handleUploadAndEmailGuidePdf}
+          className="bg-white rounded-[2rem] border border-slate-200 p-6 md:p-8 shadow-sm space-y-6"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-orange-600">
+                Post-Delivery PDF Documentation
+              </span>
+              <h3 className="text-lg font-display font-bold text-blue-950 flex items-center gap-2 mt-0.5">
+                <BookOpen size={18} className="text-orange-600" />
+                Website Handover Guide (PDF)
+              </h3>
+              <p className="text-xs text-slate-600 mt-1 max-w-2xl">
+                Upload your finished Website Handover Guide PDF (exported from Google Docs). It will
+                appear immediately on the client&apos;s Track My Project page and be emailed as a PDF
+                attachment to the project owner ({project.clientEmail}) with a short note inviting
+                them to open it.
+              </p>
+            </div>
+          </div>
+
+          {project.handoverGuide?.fileName && (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <FileText size={20} />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                    Current Uploaded PDF Guide
+                  </span>
+                  <p className="text-sm font-bold text-blue-950 truncate mt-0.5">
+                    {project.handoverGuide.fileName}
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {(project.handoverGuide.fileSizeBytes / 1024).toFixed(0)} KB · Uploaded{' '}
+                    {formatDateTimeTimestamp(project.handoverGuide.updatedAt)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={downloadingGuide}
+                  onClick={handleDownloadGuidePdf}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-blue-950 hover:border-blue-950 disabled:opacity-50 cursor-pointer"
+                >
+                  {downloadingGuide ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Download size={14} />
+                  )}
+                  Download PDF
+                </button>
+                <button
+                  type="button"
+                  disabled={resendingGuide || uploadingGuidePdf}
+                  onClick={handleResendGuideEmail}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-950 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-900 disabled:opacity-50 cursor-pointer"
+                >
+                  {resendingGuide ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Mail size={14} />
+                  )}
+                  Resend PDF by Email
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 md:p-8 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-blue-950 text-orange-400 flex items-center justify-center mx-auto">
+              <Upload size={22} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-blue-950">
+                {project.handoverGuide?.fileName
+                  ? 'Upload a New PDF to Replace the Current Guide'
+                  : 'Upload Website Handover Guide PDF'}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                PDF format only (.pdf) · Maximum size 3.5 MB
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-white px-5 py-2.5 text-xs font-bold text-blue-950 hover:border-blue-950 cursor-pointer shadow-xs">
+                <FileText size={14} className="text-orange-600" />
+                {selectedGuidePdf ? 'Choose Different PDF' : 'Choose PDF File'}
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={handleSelectGuidePdf}
+                  className="hidden"
+                />
+              </label>
+
+              {selectedGuidePdf && (
+                <button
+                  type="submit"
+                  disabled={uploadingGuidePdf}
+                  className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-600 disabled:opacity-50 cursor-pointer shadow-xs"
+                >
+                  {uploadingGuidePdf ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Send size={14} />
+                  )}
+                  {uploadingGuidePdf
+                    ? 'Uploading & Emailing...'
+                    : project.handoverGuide?.fileName
+                      ? 'Replace & Email PDF Guide'
+                      : 'Upload & Email PDF Guide'}
+                </button>
+              )}
+            </div>
+
+            {selectedGuidePdf && (
+              <p className="text-xs font-semibold text-blue-950 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2 inline-block">
+                Ready to upload: <span className="font-bold">{selectedGuidePdf.name}</span> (
+                {(selectedGuidePdf.size / 1024).toFixed(0)} KB)
+              </p>
+            )}
+          </div>
+        </form>
       )}
 
       {/* Modal: Review Revision Request */}

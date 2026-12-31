@@ -548,6 +548,7 @@ service cloud.firestore {
           'expectedDeliveryDate',
           'milestones',
           'deliverables',
+          'handoverGuide',
           'archived',
           'maskedEmailHint',
           'createdAt',
@@ -655,6 +656,21 @@ service cloud.firestore {
               && exists(/databases/$(database)/documents/publicProjects/$(trackingId)));
         allow create: if isAdmin();
         allow update, delete: if false;
+      }
+
+      match /handoverGuideChunks/{chunkId} {
+        allow read: if isAdmin()
+          || (isValidTrackingId(trackingId)
+              && exists(/databases/$(database)/documents/publicProjects/$(trackingId)));
+        allow create, update: if isAdmin()
+          && request.resource.data.keys().hasOnly(['index', 'data'])
+          && request.resource.data.index is int
+          && request.resource.data.index >= 0
+          && request.resource.data.index < 12
+          && request.resource.data.data is string
+          && request.resource.data.data.size() > 0
+          && request.resource.data.data.size() <= 600000;
+        allow delete: if isAdmin();
       }
     }
 

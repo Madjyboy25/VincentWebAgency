@@ -34,7 +34,16 @@ export type ProjectPublicEventType =
   | 'Revision Request Submitted'
   | 'Revision Request Reviewed'
   | 'Deliverable Uploaded'
+  | 'Handover Guide Published'
   | 'Project Completed';
+
+export interface ProjectHandoverGuide {
+  fileName: string;
+  fileSizeBytes: number;
+  mimeType: 'application/pdf';
+  chunkCount: number;
+  updatedAt?: string | null;
+}
 
 export interface ProjectMilestone {
   id: string;
@@ -76,6 +85,7 @@ export interface ProjectRecord {
   overallProgress: number; // 0..100
   milestones: ProjectMilestone[];
   deliverables: ProjectDeliverable[];
+  handoverGuide?: ProjectHandoverGuide | null;
   archived: boolean;
   // Referral Association (private admin link; never exposed publicly)
   referralCode: string;
@@ -109,6 +119,7 @@ export interface PublicProjectView {
   expectedDeliveryDate: string;
   milestones: ProjectMilestone[];
   deliverables: ProjectDeliverable[];
+  handoverGuide?: ProjectHandoverGuide | null;
   archived: boolean;
   maskedEmailHint?: string;
   createdAt?: Timestamp | null;

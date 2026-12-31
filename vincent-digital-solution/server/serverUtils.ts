@@ -36,7 +36,7 @@ export function getClientIp(req: Request): string {
   if (typeof forwarded === 'string' && forwarded.trim()) {
     return forwarded.split(',')[0].trim();
   }
-  return req.socket.remoteAddress || 'unknown';
+  return req.socket?.remoteAddress || 'unknown';
 }
 
 export function isValidEmail(raw: string): boolean {
@@ -111,12 +111,19 @@ export function serializeTimestamp(val: unknown): string | null {
   return null;
 }
 
+export interface TransactionalEmailAttachment {
+  filename: string;
+  content: string; // base64 string
+  contentType?: string;
+}
+
 export interface TransactionalEmailParams {
   to: string;
   replyTo?: string;
   subject: string;
   text: string;
   html: string;
+  attachments?: TransactionalEmailAttachment[];
 }
 
 export async function sendTransactionalEmail(params: TransactionalEmailParams): Promise<void> {
@@ -128,6 +135,13 @@ export async function sendTransactionalEmail(params: TransactionalEmailParams): 
   const safeSubject = sanitizeHeaderValue(params.subject).slice(0, 200);
   const safeReplyTo =
     params.replyTo && isValidEmail(params.replyTo) ? params.replyTo.trim() : undefined;
+  const safeAttachments = (params.attachments || [])
+    .filter((a) => a && a.filename && a.content)
+    .map((a) => ({
+      filename: sanitizeHeaderValue(a.filename).slice(0, 140),
+      content: a.content,
+      contentType: a.contentType || 'application/pdf',
+    }));
 
   // Option A: Resend HTTP API (recommended)
   const resendKey = process.env.RESEND_API_KEY?.trim();
@@ -143,6 +157,12 @@ export async function sendTransactionalEmail(params: TransactionalEmailParams): 
     };
     if (safeReplyTo) {
       payload.reply_to = safeReplyTo;
+    }
+    if (safeAttachments.length > 0) {
+      payload.attachments = safeAttachments.map((a) => ({
+        filename: a.filename,
+        content: a.content,
+      }));
     }
 
     const resp = await fetch('https://api.resend.com/emails', {
@@ -187,6 +207,15 @@ export async function sendTransactionalEmail(params: TransactionalEmailParams): 
       subject: safeSubject,
       text: params.text,
       html: params.html,
+      ...(safeAttachments.length > 0
+        ? {
+            attachments: safeAttachments.map((a) => ({
+              filename: a.filename,
+              content: Buffer.from(a.content, 'base64'),
+              contentType: a.contentType,
+            })),
+          }
+        : {}),
     });
     return;
   }

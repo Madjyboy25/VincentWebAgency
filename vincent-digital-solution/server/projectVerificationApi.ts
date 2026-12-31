@@ -4,6 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import {
   checkIpRateLimit,
   escapeHtml,
+  getAdminAuth,
   getAdminFirestore,
   getAdminNotifyEmail,
   getClientIp,
@@ -11,6 +12,12 @@ import {
   sendTransactionalEmail,
   serializeTimestamp,
 } from './serverUtils.ts';
+
+const ADMIN_EMAIL = 'madjyboy25@gmail.com';
+const GUIDE_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
+const PUBLIC_SITE_URL = (process.env.VITE_PUBLIC_SITE_URL || 'https://vincentwebagency.com')
+  .trim()
+  .replace(/\/+$/, '');
 
 const TRACKING_ID_REGEX = /^VWA-\d{4}-[A-Z0-9]{6}$/;
 const CODE_REGEX = /^\d{6}$/;
@@ -745,6 +752,325 @@ export function createProjectVerificationRouter(): express.Router {
     } catch (err) {
       console.error('submit revision-request error:', err);
       res.status(500).json({ error: 'Unable to submit edit request right now. Please try again.' });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Shared helper to load uploaded PDF handover guide chunks and email the PDF
+  // ---------------------------------------------------------------------------
+  interface StoredHandoverGuide {
+    fileName?: string;
+    fileSizeBytes?: number;
+    mimeType?: string;
+    chunkCount?: number;
+    updatedAt?: string | null;
+  }
+
+  async function loadHandoverGuidePdfBase64(
+    db: NonNullable<ReturnType<typeof getAdminFirestore>>,
+    trackingId: string
+  ): Promise<string | null> {
+    const chunksSnap = await db
+      .collection('publicProjects')
+      .doc(trackingId)
+      .collection('handoverGuideChunks')
+      .orderBy('index', 'asc')
+      .get();
+
+    if (chunksSnap.empty) return null;
+    const base64 = chunksSnap.docs.map((d) => String(d.data().data || '')).join('');
+    if (!base64 || !base64.startsWith('JVBERi0')) return null;
+    return base64;
+  }
+
+  async function sendProjectHandoverGuideEmail(params: {
+    to: string;
+    trackingId: string;
+    projectTitle: string;
+    businessName: string;
+    clientName: string;
+    fileName: string;
+    pdfBase64: string;
+  }): Promise<void> {
+    const portalUrl = `${PUBLIC_SITE_URL}/track-project?id=${encodeURIComponent(params.trackingId)}`;
+    const contactEmail = getAdminNotifyEmail();
+    const greetingName = params.clientName.trim() || params.businessName.trim() || 'there';
+    const safeFileName = (params.fileName || `Website-Handover-Guide-${params.trackingId}.pdf`)
+      .replace(/[^a-zA-Z0-9._ -]/g, '_')
+      .slice(0, 120);
+
+    const subject = `Your Website Handover Guide (PDF Attached) — ${params.projectTitle || params.trackingId}`;
+
+    const textLines = [
+      `Hi ${greetingName},`,
+      '',
+      `Your Website Handover Guide for ${params.projectTitle || params.trackingId} is attached to this email as a PDF (${safeFileName}).`,
+      '',
+      'Please open the attached PDF to view everything you need to manage and use your new website—including step-by-step instructions, the tools powering your site, your Project ID, and Vincent Web Agency support contact details.',
+      '',
+      `Project ID: ${params.trackingId}`,
+      `Track My Project Portal: ${portalUrl}`,
+      `Support Email: ${contactEmail}`,
+      'Phone: (862) 335-4700',
+      '',
+      'Thank you for choosing Vincent Web Agency!',
+    ];
+
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; color: #0f172a; padding: 24px;">
+        <div style="background: #172554; color: #ffffff; padding: 24px; border-radius: 16px 16px 0 0;">
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.18em; color: #fb923c; font-weight: 700;">Vincent Web Agency · Website Handover Guide</div>
+          <h1 style="margin: 8px 0 4px; font-size: 20px; line-height: 1.35;">Your Website Handover Guide PDF Is Attached</h1>
+          <p style="margin: 0; font-size: 13px; color: #cbd5e1;">
+            ${escapeHtml(params.projectTitle || params.trackingId)}${params.businessName ? ` · ${escapeHtml(params.businessName)}` : ''}
+          </p>
+        </div>
+
+        <div style="border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 16px 16px; padding: 24px; background: #ffffff;">
+          <p style="margin: 0 0 14px; font-size: 14px; color: #334155;">
+            Hi <strong>${escapeHtml(greetingName)}</strong>,
+          </p>
+          <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.65; color: #334155;">
+            Please open the attached PDF file (<strong>${escapeHtml(safeFileName)}</strong>) to view your complete Website Handover Guide—including how to use your website, the tools powering it, your Project ID, and how to reach our team anytime.
+          </p>
+
+          <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;">
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #c2410c; font-weight: 800;">Attached PDF Guide</div>
+            <div style="font-size: 14px; font-weight: 700; color: #172554; margin-top: 4px;">${escapeHtml(safeFileName)}</div>
+            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Open the attachment at the bottom or top of this email to view or save a copy.</div>
+          </div>
+
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 18px; font-size: 13px; color: #334155; line-height: 1.7;">
+            <div><strong>Project ID:</strong> <span style="font-family: monospace; font-weight: 700; color: #172554;">${escapeHtml(params.trackingId)}</span></div>
+            <div><strong>Support Email:</strong> <a href="mailto:${escapeHtml(contactEmail)}" style="color: #ea580c; text-decoration: none; font-weight: 600;">${escapeHtml(contactEmail)}</a></div>
+            <div><strong>Phone:</strong> <a href="tel:8623354700" style="color: #ea580c; text-decoration: none; font-weight: 600;">(862) 335-4700</a></div>
+          </div>
+
+          <a href="${escapeHtml(portalUrl)}" style="display: inline-block; background: #f97316; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 13px; padding: 12px 20px; border-radius: 10px;">
+            Open Track My Project Portal
+          </a>
+        </div>
+      </div>
+    `;
+
+    await sendTransactionalEmail({
+      to: params.to,
+      replyTo: contactEmail,
+      subject,
+      text: textLines.join('\n'),
+      html,
+      attachments: [
+        {
+          filename: safeFileName,
+          content: params.pdfBase64,
+          contentType: 'application/pdf',
+        },
+      ],
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. POST /api/projects/:trackingId/handover-guide/send-admin
+  // Verified Admin triggers emailing the uploaded Website Handover Guide PDF.
+  // ---------------------------------------------------------------------------
+  router.post('/:trackingId/handover-guide/send-admin', async (req: Request, res: Response) => {
+    try {
+      const trackingId = normalizeTrackingId(String(req.params.trackingId || ''));
+      if (!TRACKING_ID_REGEX.test(trackingId)) {
+        res.status(400).json({ error: 'Invalid Project ID format.' });
+        return;
+      }
+
+      const idToken = extractBearerToken(req);
+      if (!idToken) {
+        res.status(401).json({ error: 'Admin authentication required.' });
+        return;
+      }
+
+      const adminAuth = getAdminAuth();
+      const db = getAdminFirestore();
+      if (!adminAuth || !db) {
+        res.status(503).json({
+          error:
+            'Email delivery requires FIREBASE_SERVICE_ACCOUNT_JSON and RESEND_API_KEY configured on the server.',
+        });
+        return;
+      }
+
+      let decoded;
+      try {
+        decoded = await adminAuth.verifyIdToken(idToken);
+      } catch {
+        res.status(401).json({ error: 'Invalid or expired admin session.' });
+        return;
+      }
+
+      if (
+        !decoded.email_verified ||
+        String(decoded.email || '').trim().toLowerCase() !== ADMIN_EMAIL
+      ) {
+        res.status(403).json({ error: 'Verified administrator access required.' });
+        return;
+      }
+
+      const projectSnap = await db
+        .collection('projects')
+        .where('trackingId', '==', trackingId)
+        .limit(1)
+        .get();
+
+      if (projectSnap.empty) {
+        res.status(404).json({ error: 'Project record not found.' });
+        return;
+      }
+
+      const projectData = projectSnap.docs[0].data() as {
+        clientEmail?: string;
+        clientName?: string;
+        businessName?: string;
+        title?: string;
+        handoverGuide?: StoredHandoverGuide | null;
+      };
+
+      const clientEmail = String(projectData.clientEmail || '').trim().toLowerCase();
+      if (!clientEmail || !isValidEmail(clientEmail)) {
+        res.status(400).json({ error: 'This project does not have a valid client email on file.' });
+        return;
+      }
+
+      const pdfBase64 = await loadHandoverGuidePdfBase64(db, trackingId);
+      if (!projectData.handoverGuide?.fileName || !pdfBase64) {
+        res.status(400).json({ error: 'Please upload the Website Handover Guide PDF first.' });
+        return;
+      }
+
+      await sendProjectHandoverGuideEmail({
+        to: clientEmail,
+        trackingId,
+        projectTitle: String(projectData.title || trackingId),
+        businessName: String(projectData.businessName || ''),
+        clientName: String(projectData.clientName || ''),
+        fileName: String(projectData.handoverGuide.fileName),
+        pdfBase64,
+      });
+
+      res.status(200).json({
+        ok: true,
+        maskedEmail: maskEmailEnd(clientEmail),
+      });
+    } catch (err) {
+      console.error('handover-guide send-admin error:', err);
+      res.status(500).json({
+        error:
+          err instanceof Error && err.message.includes('RESEND_API_KEY')
+            ? 'Email service is not configured yet (RESEND_API_KEY missing on server).'
+            : 'Unable to send Website Handover Guide email right now.',
+      });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 6. POST /api/projects/:trackingId/handover-guide/send
+  // Client clicks "Send to My Email" on Track My Project -> emails owner on file
+  // (rate-limited, never accepts recipient email from browser, returns masked email only).
+  // ---------------------------------------------------------------------------
+  router.post('/:trackingId/handover-guide/send', async (req: Request, res: Response) => {
+    try {
+      const trackingId = normalizeTrackingId(String(req.params.trackingId || ''));
+      if (!TRACKING_ID_REGEX.test(trackingId)) {
+        res.status(400).json({ error: 'Invalid Project ID format.' });
+        return;
+      }
+
+      const ip = getClientIp(req);
+      if (!checkIpRateLimit(`guide:${ip}`, 8, 15 * 60 * 1000)) {
+        res.status(429).json({
+          error: 'Too many guide email requests. Please wait a few minutes and try again.',
+        });
+        return;
+      }
+
+      const db = getAdminFirestore();
+      if (!db) {
+        res.status(503).json({
+          error:
+            'Email delivery is not configured yet on the server. Please contact Vincent Web Agency.',
+        });
+        return;
+      }
+
+      const cooldownRef = db.collection('projectGuideSendCooldowns').doc(trackingId);
+      const cooldownSnap = await cooldownRef.get();
+      if (cooldownSnap.exists) {
+        const lastSentAtMs = Number(cooldownSnap.data()?.lastSentAtMs || 0);
+        const remainingMs = GUIDE_RESEND_COOLDOWN_MS - (Date.now() - lastSentAtMs);
+        if (remainingMs > 0) {
+          const waitSeconds = Math.ceil(remainingMs / 1000);
+          res.status(429).json({
+            error: `The guide was just sent. Please wait ${waitSeconds} seconds before sending it again.`,
+          });
+          return;
+        }
+      }
+
+      const projectSnap = await db
+        .collection('projects')
+        .where('trackingId', '==', trackingId)
+        .limit(1)
+        .get();
+
+      if (projectSnap.empty) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+
+      const projectData = projectSnap.docs[0].data() as {
+        clientEmail?: string;
+        clientName?: string;
+        businessName?: string;
+        title?: string;
+        handoverGuide?: StoredHandoverGuide | null;
+      };
+
+      const clientEmail = String(projectData.clientEmail || '').trim().toLowerCase();
+      if (!clientEmail || !isValidEmail(clientEmail)) {
+        res.status(400).json({ error: 'No client email address is on file for this project.' });
+        return;
+      }
+
+      const pdfBase64 = await loadHandoverGuidePdfBase64(db, trackingId);
+      if (!projectData.handoverGuide?.fileName || !pdfBase64) {
+        res.status(400).json({ error: 'Website Handover Guide PDF has not been uploaded yet.' });
+        return;
+      }
+
+      await sendProjectHandoverGuideEmail({
+        to: clientEmail,
+        trackingId,
+        projectTitle: String(projectData.title || trackingId),
+        businessName: String(projectData.businessName || ''),
+        clientName: String(projectData.clientName || ''),
+        fileName: String(projectData.handoverGuide.fileName),
+        pdfBase64,
+      });
+
+      await cooldownRef.set({
+        lastSentAtMs: Date.now(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      res.status(200).json({
+        ok: true,
+        maskedEmail: maskEmailEnd(clientEmail),
+      });
+    } catch (err) {
+      console.error('handover-guide send-client error:', err);
+      res.status(500).json({
+        error:
+          err instanceof Error && err.message.includes('RESEND_API_KEY')
+            ? 'Email service is temporarily unavailable. Please contact Vincent Web Agency.'
+            : 'Unable to email the guide right now. Please try again shortly.',
+      });
     }
   });
 

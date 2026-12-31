@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -18,6 +19,7 @@ import type {
   ManagedProjectStatus,
   ProjectAdminHistoryItem,
   ProjectDeliverable,
+  ProjectHandoverGuide,
   ProjectMilestone,
   ProjectPublicEventType,
   ProjectPublicHistoryItem,
@@ -37,6 +39,7 @@ import {
   formatRevisionStatus,
   generateCandidateProjectTrackingId,
   isSafeAttachmentUrl,
+  isSafeExternalHttpsUrl,
   isValidTrackingId,
   maskEmailEnd,
   normalizeTrackingId,
@@ -716,6 +719,183 @@ export async function updatePrivateAdminNotes(
   });
 }
 
+const MAX_HANDOVER_PDF_BYTES = 3.5 * 1024 * 1024; // 3.5 MB
+const PDF_BASE64_CHUNK_SIZE = 500_000; // <= 600KB Firestore rule limit per chunk
+
+function readFileAsBase64Pdf(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const commaIdx = result.indexOf(',');
+      const base64 = commaIdx >= 0 ? result.slice(commaIdx + 1) : result;
+      if (!base64 || !base64.startsWith('JVBERi0')) {
+        reject(new ReferralAppError('The selected file is not a valid PDF document.'));
+        return;
+      }
+      resolve(base64);
+    };
+    reader.onerror = () => reject(new ReferralAppError('Could not read the selected PDF file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function sanitizePdfFileName(rawName: string): string {
+  const cleaned = rawName
+    .trim()
+    .replace(/[^a-zA-Z0-9._ -]/g, '_')
+    .replace(/\s+/g, ' ')
+    .slice(0, 120);
+  if (!cleaned) return 'Website-Handover-Guide.pdf';
+  return cleaned.toLowerCase().endsWith('.pdf') ? cleaned : `${cleaned}.pdf`;
+}
+
+export async function uploadProjectHandoverGuidePdf(
+  adminUid: string,
+  adminEmail: string,
+  projectDocId: string,
+  file: File
+): Promise<{ trackingId: string; fileName: string; isFirstPublish: boolean }> {
+  const isPdfMime = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  if (!isPdfMime) {
+    throw new ReferralAppError('Please upload a PDF file (.pdf).');
+  }
+  if (file.size <= 0) {
+    throw new ReferralAppError('The selected PDF file is empty.');
+  }
+  if (file.size > MAX_HANDOVER_PDF_BYTES) {
+    throw new ReferralAppError(
+      'PDF file is too large. Please upload a PDF up to 3.5 MB (tip: export from Google Docs as Standard PDF).'
+    );
+  }
+
+  const base64Pdf = await readFileAsBase64Pdf(file);
+  const chunks: string[] = [];
+  for (let i = 0; i < base64Pdf.length; i += PDF_BASE64_CHUNK_SIZE) {
+    chunks.push(base64Pdf.slice(i, i + PDF_BASE64_CHUNK_SIZE));
+  }
+  if (chunks.length === 0 || chunks.length >= 12) {
+    throw new ReferralAppError('PDF file exceeds maximum chunk storage limit. Please use a smaller PDF.');
+  }
+
+  const fileName = sanitizePdfFileName(file.name);
+  const projectRef = doc(db, 'projects', projectDocId);
+  const projectSnap = await getDoc(projectRef);
+  if (!projectSnap.exists()) {
+    throw new ReferralAppError('Project record not found.');
+  }
+  const existing = projectSnap.data() as ProjectRecord;
+  const trackingId = existing.trackingId;
+  const isFirstPublish = !existing.handoverGuide?.fileName;
+  const previousChunkCount = existing.handoverGuide?.chunkCount || 0;
+
+  // Write PDF chunks into publicProjects/{trackingId}/handoverGuideChunks
+  const chunksCol = collection(db, 'publicProjects', trackingId, 'handoverGuideChunks');
+  const chunkBatch = writeBatch(db);
+  chunks.forEach((data, index) => {
+    chunkBatch.set(doc(chunksCol, String(index)), {
+      index,
+      data,
+    });
+  });
+  await chunkBatch.commit();
+
+  // Clean up any leftover chunks if the previous PDF had more chunks
+  if (previousChunkCount > chunks.length) {
+    for (let i = chunks.length; i < previousChunkCount; i++) {
+      await deleteDoc(doc(chunksCol, String(i))).catch(() => {});
+    }
+  }
+
+  // Atomically update metadata on projects + publicProjects + timelines
+  const publicRef = doc(db, 'publicProjects', trackingId);
+  const guidePayload: ProjectHandoverGuide = {
+    fileName,
+    fileSizeBytes: file.size,
+    mimeType: 'application/pdf',
+    chunkCount: chunks.length,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await runTransaction(db, async (tx) => {
+    tx.update(projectRef, {
+      handoverGuide: guidePayload,
+      updatedAt: serverTimestamp(),
+      updatedBy: adminUid,
+    });
+
+    tx.update(publicRef, {
+      handoverGuide: guidePayload,
+      updatedAt: serverTimestamp(),
+    });
+
+    const pubHistRef = doc(collection(db, 'publicProjects', trackingId, 'history'));
+    tx.set(pubHistRef, {
+      eventType: 'Handover Guide Published' as ProjectPublicEventType,
+      summary: isFirstPublish
+        ? `Your Website Handover Guide PDF (${fileName}) is now available to download.`
+        : `Your Website Handover Guide PDF (${fileName}) was updated by Vincent Web Agency.`,
+      createdAt: serverTimestamp(),
+    });
+
+    const adminHistRef = doc(collection(db, 'projects', projectDocId, 'adminHistory'));
+    tx.set(adminHistRef, {
+      action: isFirstPublish
+        ? 'Website Handover Guide PDF Uploaded'
+        : 'Website Handover Guide PDF Replaced',
+      previousValue: existing.handoverGuide?.fileName || 'Not uploaded',
+      newValue: `${fileName} (${(file.size / 1024).toFixed(0)} KB)`,
+      adminUid,
+      adminEmail,
+      createdAt: serverTimestamp(),
+    });
+  });
+
+  return { trackingId, fileName, isFirstPublish };
+}
+
+export async function downloadProjectHandoverGuidePdf(
+  rawTrackingId: string,
+  fileName?: string
+): Promise<void> {
+  const trackingId = normalizeTrackingId(rawTrackingId);
+  if (!isValidTrackingId(trackingId)) {
+    throw new ReferralAppError('Invalid Project ID.');
+  }
+
+  const chunksSnap = await getDocs(
+    query(
+      collection(db, 'publicProjects', trackingId, 'handoverGuideChunks'),
+      orderBy('index', 'asc')
+    )
+  );
+
+  if (chunksSnap.empty) {
+    throw new ReferralAppError('The Website Handover Guide PDF could not be found.');
+  }
+
+  const base64 = chunksSnap.docs.map((d) => String(d.data().data || '')).join('');
+  if (!base64 || !base64.startsWith('JVBERi0')) {
+    throw new ReferralAppError('The stored PDF file appears incomplete. Please contact support.');
+  }
+
+  const binaryStr = atob(base64);
+  const bytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    bytes[i] = binaryStr.charCodeAt(i);
+  }
+
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = sanitizePdfFileName(fileName || `Website-Handover-Guide-${trackingId}.pdf`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+}
+
 export async function setProjectArchived(
   adminUid: string,
   adminEmail: string,
@@ -1050,12 +1230,26 @@ export async function submitClientRevisionRequest(
 // Server-Verified Email Code Flow for Client Edit Requests & Request History
 // =============================================================================
 
-async function parseApiJson<T>(resp: Response): Promise<T> {
+async function parseApiJson<T>(
+  resp: Response,
+  fallbackError = 'Unable to complete request. Please try again.'
+): Promise<T> {
   const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
   if (!resp.ok) {
-    throw new ReferralAppError(
-      data.error || 'Unable to complete verification request. Please try again.'
-    );
+    if (data.error) {
+      throw new ReferralAppError(data.error);
+    }
+    if (resp.status === 404) {
+      throw new ReferralAppError(
+        `${fallbackError} (Server route not found — please make sure the latest site update is deployed.)`
+      );
+    }
+    if (resp.status >= 500) {
+      throw new ReferralAppError(
+        `${fallbackError} (Server error ${resp.status} — please check your server environment variables and deployment logs.)`
+      );
+    }
+    throw new ReferralAppError(fallbackError);
   }
   return data;
 }
@@ -1070,8 +1264,12 @@ export async function requestProjectVerificationCode(
   const resp = await fetch(`/api/projects/${encodeURIComponent(trackingId)}/send-code`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
   });
-  return parseApiJson<{ maskedEmail: string; expiresInMinutes: number; message: string }>(resp);
+  return parseApiJson<{ maskedEmail: string; expiresInMinutes: number; message: string }>(
+    resp,
+    'Unable to send verification code right now. Please try again.'
+  );
 }
 
 export async function verifyProjectEmailCode(
@@ -1087,7 +1285,10 @@ export async function verifyProjectEmailCode(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code: code.trim() }),
   });
-  return parseApiJson<{ token: string; expiresAt: number; maskedEmail: string }>(resp);
+  return parseApiJson<{ token: string; expiresAt: number; maskedEmail: string }>(
+    resp,
+    'Unable to verify your code right now. Please try again.'
+  );
 }
 
 export async function fetchVerifiedRevisionRequests(
@@ -1101,7 +1302,10 @@ export async function fetchVerifiedRevisionRequests(
       Authorization: `Bearer ${token}`,
     },
   });
-  const data = await parseApiJson<{ requests: ProjectRevisionRequest[] }>(resp);
+  const data = await parseApiJson<{ requests: ProjectRevisionRequest[] }>(
+    resp,
+    'Unable to load edit requests right now. Please try again.'
+  );
   return data.requests || [];
 }
 
@@ -1119,8 +1323,54 @@ export async function submitVerifiedRevisionRequest(
     },
     body: JSON.stringify(input),
   });
-  const data = await parseApiJson<{ request: ProjectRevisionRequest }>(resp);
+  const data = await parseApiJson<{ request: ProjectRevisionRequest }>(
+    resp,
+    'Unable to submit your edit request right now. Please try again.'
+  );
   return data.request;
+}
+
+export async function sendHandoverGuideAsAdmin(
+  rawTrackingId: string,
+  idToken: string
+): Promise<{ ok: boolean; maskedEmail: string }> {
+  const trackingId = normalizeTrackingId(rawTrackingId);
+  if (!isValidTrackingId(trackingId)) {
+    throw new ReferralAppError('Invalid Project ID.');
+  }
+  const resp = await fetch(
+    `/api/projects/${encodeURIComponent(trackingId)}/handover-guide/send-admin`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({}),
+    }
+  );
+  return parseApiJson<{ ok: boolean; maskedEmail: string }>(
+    resp,
+    'Unable to email the Website Handover Guide right now. Please try again.'
+  );
+}
+
+export async function sendHandoverGuideToClientEmail(
+  rawTrackingId: string
+): Promise<{ ok: boolean; maskedEmail: string }> {
+  const trackingId = normalizeTrackingId(rawTrackingId);
+  if (!isValidTrackingId(trackingId)) {
+    throw new ReferralAppError('Invalid Project ID.');
+  }
+  const resp = await fetch(`/api/projects/${encodeURIComponent(trackingId)}/handover-guide/send`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  return parseApiJson<{ ok: boolean; maskedEmail: string }>(
+    resp,
+    'Unable to send the Website Handover Guide to your email right now. Please try again.'
+  );
 }
 
 // =============================================================================
