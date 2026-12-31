@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createProjectVerificationRouter } from './server/projectVerificationApi.ts';
+import { createApiApp } from './server/app.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,15 +12,8 @@ dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 async function startServer() {
-  const app = express();
+  const app = createApiApp();
   const PORT = Number(process.env.PORT || 3000);
-
-  app.set('trust proxy', 1);
-  // 1MB JSON limit safely allows compressed JPEG screenshot attachments (<= 280KB) while preventing abuse
-  app.use(express.json({ limit: '1mb' }));
-
-  // Mount Project Email Verification & Edit Requests API
-  app.use('/api/projects', createProjectVerificationRouter());
 
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');

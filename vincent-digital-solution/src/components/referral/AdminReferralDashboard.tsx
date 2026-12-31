@@ -9,6 +9,7 @@ import {
   Eye,
   FileText,
   FolderKanban,
+  Inbox,
   Loader2,
   Lock,
   LogOut,
@@ -23,6 +24,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { ADMIN_EMAIL, FIREBASE_PROJECT_ID } from '../../firebase/config';
 import { PageSeo } from '../../seo/PageSeo';
+import AdminFormSubmissionsSection from '../forms/AdminFormSubmissionsSection';
 import AdminProjectsSection from '../projects/AdminProjectsSection';
 import {
   approveReferral,
@@ -60,7 +62,7 @@ import AdminRegisterReferralPanel from './AdminRegisterReferralPanel';
 import ReferralAuthCard from './ReferralAuthCard';
 import ToastBanner, { type ToastMessage, type ToastTone } from './ToastBanner';
 
-type AdminSection = 'referrals' | 'projects';
+type AdminSection = 'referrals' | 'projects' | 'forms';
 type AdminTab = 'manage' | 'register' | 'migration' | 'ledger';
 type ReferralFilter = 'all' | 'pending' | 'approved' | 'rejected' | 'paid' | 'unpaid';
 
@@ -86,7 +88,13 @@ export default function AdminReferralDashboard({
 
   const handleSwitchSection = (nextSection: AdminSection) => {
     setActiveSection(nextSection);
-    navigate(nextSection === 'projects' ? '/admin/projects' : '/admin/referrals', {
+    const nextPath =
+      nextSection === 'projects'
+        ? '/admin/projects'
+        : nextSection === 'forms'
+          ? '/admin/forms'
+          : '/admin/referrals';
+    navigate(nextPath, {
       replace: true,
     });
   };
@@ -381,9 +389,11 @@ export default function AdminReferralDashboard({
         title={
           activeSection === 'projects'
             ? 'Admin Project Management'
-            : 'Admin Referral Management'
+            : activeSection === 'forms'
+              ? 'Admin Form Submissions'
+              : 'Admin Referral Management'
         }
-        description="Authorized administrator console for managing Vincent Web Agency projects, client progress tracking, referrals, discounts, and commissions."
+        description="Authorized administrator console for managing Vincent Web Agency projects, form submissions, client progress tracking, referrals, discounts, and commissions."
         noIndex
       />
 
@@ -402,7 +412,9 @@ export default function AdminReferralDashboard({
               <Shield size={24} className="text-orange-600" />
               {activeSection === 'projects'
                 ? 'Admin Project Management'
-                : 'Admin Referral Management'}
+                : activeSection === 'forms'
+                  ? 'Admin Form Submissions'
+                  : 'Admin Referral Management'}
             </h1>
           </div>
 
@@ -448,6 +460,18 @@ export default function AdminReferralDashboard({
             >
               <FolderKanban size={16} />
               Projects
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchSection('forms')}
+              className={`inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-bold transition-colors cursor-pointer ${
+                activeSection === 'forms'
+                  ? 'bg-blue-950 text-white shadow-sm'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:border-blue-950 hover:text-blue-950'
+              }`}
+            >
+              <Inbox size={16} />
+              Form Submissions
             </button>
             <button
               type="button"
@@ -518,6 +542,8 @@ export default function AdminReferralDashboard({
             adminEmail={user.email || ''}
             onNotify={notify}
           />
+        ) : activeSection === 'forms' ? (
+          <AdminFormSubmissionsSection onNotify={notify} />
         ) : (
           <>
             {dataError && (

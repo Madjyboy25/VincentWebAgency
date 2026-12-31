@@ -1,14 +1,16 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  Briefcase,
   Droplets,
-  Scissors,
-  Utensils,
-  Wrench,
-  HardHat,
-  MousePointer2,
-  Leaf,
-  Sparkles,
   Eraser,
+  HardHat,
+  Leaf,
+  MousePointer2,
+  Scissors,
+  Sparkles,
+  Utensils,
+  Wind,
+  Wrench,
 } from 'lucide-react';
 
 export type CategoryDef = {
@@ -113,6 +115,23 @@ export const categories: CategoryDef[] = [
       'Construction company website design with lead generation forms. Website developer for small business — get a quote.',
   },
   {
+    id: 'hvac',
+    slug: 'hvac',
+    name: 'HVAC',
+    icon: Wind,
+    color: 'text-sky-600',
+    bg: 'bg-sky-50',
+    cardEyebrow: 'HVAC website design',
+    cardDescription:
+      'HVAC websites designed for emergency service calls, replacement estimates, maintenance plans, and stronger local search visibility.',
+    pageH1: 'HVAC website design & lead generation',
+    pageIntro:
+      'Request a professional HVAC website with heating & cooling service pages, seasonal financing highlights, and mobile-first quote forms.',
+    seoTitle: 'HVAC Website Design | Request a Quote | Vincent Web Agency',
+    seoDescription:
+      'HVAC website design with local SEO, emergency call buttons, and quote forms for heating and cooling contractors.',
+  },
+  {
     id: 'landing-pages',
     slug: 'landing-pages',
     name: 'Landing Pages',
@@ -179,11 +198,12 @@ export const categories: CategoryDef[] = [
     seoTitle: 'Cleaning Service Website Design | Lead Gen Sites',
     seoDescription:
       'Cleaning company website design for local leads. Small business website developer — start your website request.',
-  },  {
+  },
+  {
     id: 'other',
     slug: 'other',
     name: 'Other',
-    icon: Eraser,
+    icon: Briefcase,
     color: 'text-slate-700',
     bg: 'bg-slate-100',
     cardEyebrow: 'Custom business website',
@@ -195,7 +215,8 @@ export const categories: CategoryDef[] = [
     seoTitle: 'Other Business Website Design | Custom Industry Website',
     seoDescription:
       'Custom business website design for industries not listed. Enter your category, business details, and project goals to get a tailored quote.',
-  },];
+  },
+];
 
 const slugSet = new Set(categories.map((c) => c.slug));
 

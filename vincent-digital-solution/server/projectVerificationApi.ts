@@ -1,8 +1,16 @@
 import crypto from 'node:crypto';
 import express, { type Request, type Response } from 'express';
-import { cert, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
-import { FieldValue, getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore';
-import nodemailer from 'nodemailer';
+import { FieldValue } from 'firebase-admin/firestore';
+import {
+  checkIpRateLimit,
+  escapeHtml,
+  getAdminFirestore,
+  getAdminNotifyEmail,
+  getClientIp,
+  isValidEmail,
+  sendTransactionalEmail,
+  serializeTimestamp,
+} from './serverUtils.ts';
 
 const TRACKING_ID_REGEX = /^VWA-\d{4}-[A-Z0-9]{6}$/;
 const CODE_REGEX = /^\d{6}$/;
@@ -17,31 +25,6 @@ const SESSION_SIGNING_SECRET =
   process.env.PROJECT_SESSION_SECRET && process.env.PROJECT_SESSION_SECRET.trim().length >= 16
     ? process.env.PROJECT_SESSION_SECRET.trim()
     : crypto.randomBytes(32).toString('hex');
-
-// Lightweight in-memory per-IP rate limiting
-const ipRateWindows = new Map<string, { count: number; resetAt: number }>();
-
-function checkIpRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
-  const now = Date.now();
-  const entry = ipRateWindows.get(key);
-  if (!entry || now >= entry.resetAt) {
-    ipRateWindows.set(key, { count: 1, resetAt: now + windowMs });
-    return true;
-  }
-  if (entry.count >= maxRequests) {
-    return false;
-  }
-  entry.count += 1;
-  return true;
-}
-
-function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.socket.remoteAddress || 'unknown';
-}
 
 export function maskEmailEnd(rawEmail: string): string {
   const trimmed = rawEmail.trim().toLowerCase();
@@ -79,31 +62,6 @@ function isSafeAttachmentUrl(url: string): boolean {
 
 function normalizeTrackingId(raw: string): string {
   return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
-}
-
-function getAdminFirestore(): Firestore | null {
-  if (getApps().length > 0) {
-    return getFirestore();
-  }
-
-  const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
-  if (!rawServiceAccount) {
-    return null;
-  }
-
-  try {
-    const jsonString = rawServiceAccount.startsWith('{')
-      ? rawServiceAccount
-      : Buffer.from(rawServiceAccount, 'base64').toString('utf8');
-    const parsed = JSON.parse(jsonString) as ServiceAccount;
-    initializeApp({
-      credential: cert(parsed),
-    });
-    return getFirestore();
-  } catch (err) {
-    console.error('Failed to initialize Firebase Admin SDK:', err);
-    return null;
-  }
 }
 
 function hashOtpCode(code: string, salt: string): string {
@@ -178,15 +136,6 @@ function extractBearerToken(req: Request): string | null {
   return token || null;
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 async function sendVerificationEmail(params: {
   to: string;
   code: string;
@@ -229,78 +178,121 @@ async function sendVerificationEmail(params: {
     </div>
   `;
 
-  // Option A: Resend HTTP API
-  const resendKey = process.env.RESEND_API_KEY?.trim();
-  if (resendKey) {
-    const fromAddress =
-      process.env.EMAIL_FROM?.trim() || 'Vincent Web Agency <onboarding@resend.dev>';
-    const resp = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [params.to],
-        subject,
-        text: textBody,
-        html: htmlBody,
-      }),
-    });
-
-    if (!resp.ok) {
-      const detail = await resp.text().catch(() => '');
-      console.error('Resend API email error:', resp.status, detail);
-      throw new Error('EMAIL_SEND_FAILED');
-    }
-    return;
-  }
-
-  // Option B: SMTP (e.g. Gmail App Password, Brevo, Zoho, SendGrid SMTP)
-  const smtpHost = process.env.SMTP_HOST?.trim();
-  const smtpUser = process.env.SMTP_USER?.trim();
-  const smtpPass = process.env.SMTP_PASS?.trim();
-  const smtpPort = Number(process.env.SMTP_PORT || 465);
-
-  if (smtpHost && smtpUser && smtpPass) {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: Number.isFinite(smtpPort) ? smtpPort : 465,
-      secure: smtpPort === 465,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    });
-
-    const fromAddress = process.env.EMAIL_FROM?.trim() || `Vincent Web Agency <${smtpUser}>`;
-    await transporter.sendMail({
-      from: fromAddress,
-      to: params.to,
-      subject,
-      text: textBody,
-      html: htmlBody,
-    });
-    return;
-  }
-
-  throw new Error('EMAIL_PROVIDER_NOT_CONFIGURED');
+  await sendTransactionalEmail({
+    to: params.to,
+    subject,
+    text: textBody,
+    html: htmlBody,
+  });
 }
 
-function serializeTimestamp(val: unknown): string | null {
-  if (!val) return null;
-  if (val instanceof Timestamp) {
-    return val.toDate().toISOString();
-  }
-  if (typeof val === 'object' && val !== null && 'toDate' in val) {
-    const fn = (val as { toDate?: unknown }).toDate;
-    if (typeof fn === 'function') {
-      return (fn as () => Date)().toISOString();
-    }
-  }
-  if (typeof val === 'string') return val;
-  return null;
+async function sendAdminRevisionRequestNotification(params: {
+  trackingId: string;
+  projectTitle: string;
+  clientName: string;
+  businessName: string;
+  clientEmail: string;
+  requestTitle: string;
+  affectedSection: string;
+  description: string;
+  attachmentUrl: string;
+  attachmentName: string;
+}): Promise<void> {
+  const adminEmail = getAdminNotifyEmail();
+  const isInlineImg = params.attachmentUrl.startsWith('data:image/');
+  const attachmentSummary = !params.attachmentUrl
+    ? 'None'
+    : isInlineImg
+      ? `Uploaded screenshot (${params.attachmentName || 'image'}) — view inside Admin Dashboard`
+      : params.attachmentUrl;
+
+  const subject = `[Edit Request] ${params.trackingId} — ${params.requestTitle}`;
+  const textBody = [
+    'Vincent Web Agency — New Client Project Edit Request',
+    '',
+    `Project ID: ${params.trackingId}`,
+    `Project: ${params.projectTitle || params.trackingId}`,
+    params.businessName ? `Business: ${params.businessName}` : '',
+    params.clientName ? `Client: ${params.clientName}` : '',
+    params.clientEmail ? `Client Email: ${params.clientEmail}` : '',
+    '',
+    `Request Title: ${params.requestTitle}`,
+    `Affected Page / Section: ${params.affectedSection}`,
+    `Attachment: ${attachmentSummary}`,
+    '',
+    'Requested Change Details:',
+    params.description,
+    '',
+    'Open the Admin Dashboard (/admin/projects) to review, respond, and update the request status.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const safeAttachmentHtml = !params.attachmentUrl
+    ? '<span style="color:#94a3b8;">None</span>'
+    : isInlineImg
+      ? `<span>Uploaded screenshot (${escapeHtml(params.attachmentName || 'image')}) — view inside Admin Dashboard</span>`
+      : `<a href="${escapeHtml(params.attachmentUrl)}" style="color:#2563eb;word-break:break-all;">${escapeHtml(params.attachmentUrl)}</a>`;
+
+  const htmlBody = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #0f172a; padding: 24px;">
+      <div style="background: #172554; color: #ffffff; padding: 20px 24px; border-radius: 16px 16px 0 0;">
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.18em; color: #fb923c; font-weight: 700;">Vincent Web Agency · Project Edit Request</div>
+        <h1 style="margin: 8px 0 0; font-size: 20px; line-height: 1.3;">${escapeHtml(params.requestTitle)}</h1>
+      </div>
+      <div style="border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 16px 16px; padding: 24px; background: #ffffff;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px;">
+          <tr>
+            <td style="padding: 8px 0; color: #64748b; width: 170px; font-weight: 600;">Project ID</td>
+            <td style="padding: 8px 0; font-family: monospace; font-weight: 700; color: #172554;">${escapeHtml(params.trackingId)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #64748b; font-weight: 600;">Project Title</td>
+            <td style="padding: 8px 0; color: #0f172a; font-weight: 600;">${escapeHtml(params.projectTitle || params.trackingId)}</td>
+          </tr>
+          ${
+            params.businessName || params.clientName
+              ? `<tr>
+                  <td style="padding: 8px 0; color: #64748b; font-weight: 600;">Client / Business</td>
+                  <td style="padding: 8px 0; color: #0f172a;">${escapeHtml([params.clientName, params.businessName].filter(Boolean).join(' — '))}</td>
+                </tr>`
+              : ''
+          }
+          ${
+            params.clientEmail
+              ? `<tr>
+                  <td style="padding: 8px 0; color: #64748b; font-weight: 600;">Client Email</td>
+                  <td style="padding: 8px 0;"><a href="mailto:${escapeHtml(params.clientEmail)}" style="color: #2563eb;">${escapeHtml(params.clientEmail)}</a></td>
+                </tr>`
+              : ''
+          }
+          <tr>
+            <td style="padding: 8px 0; color: #64748b; font-weight: 600;">Affected Page / Section</td>
+            <td style="padding: 8px 0; color: #0f172a; font-weight: 600;">${escapeHtml(params.affectedSection)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #64748b; font-weight: 600;">Reference Attachment</td>
+            <td style="padding: 8px 0; color: #0f172a;">${safeAttachmentHtml}</td>
+          </tr>
+        </table>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; font-weight: 700; margin-bottom: 8px;">Requested Change Details</div>
+          <div style="font-size: 14px; line-height: 1.6; color: #1e293b; white-space: pre-wrap;">${escapeHtml(params.description)}</div>
+        </div>
+        <p style="margin: 18px 0 0; font-size: 12px; color: #64748b;">
+          Log in to the Admin Dashboard (<strong>/admin/projects</strong>) to review this edit request and send your response.
+        </p>
+      </div>
+    </div>
+  `;
+
+  await sendTransactionalEmail({
+    to: adminEmail,
+    replyTo: isValidEmail(params.clientEmail) ? params.clientEmail : undefined,
+    subject,
+    text: textBody,
+    html: htmlBody,
+  });
 }
 
 export function createProjectVerificationRouter(): express.Router {
@@ -352,7 +344,7 @@ export function createProjectVerificationRouter(): express.Router {
         title?: string;
       };
       const clientEmail = (projectData.clientEmail || '').trim().toLowerCase();
-      if (!clientEmail || !clientEmail.includes('@')) {
+      if (!clientEmail || !isValidEmail(clientEmail)) {
         res.status(400).json({
           error: 'No client email address is associated with this project. Please contact Vincent Web Agency.',
         });
@@ -592,6 +584,7 @@ export function createProjectVerificationRouter(): express.Router {
   // ---------------------------------------------------------------------------
   // 4. POST /api/projects/:trackingId/revision-requests
   // Requires verified Bearer token for this exact trackingId.
+  // Saves revision request to Firestore AND emails contact@vincentwebagency.com.
   // ---------------------------------------------------------------------------
   router.post('/:trackingId/revision-requests', async (req: Request, res: Response) => {
     const trackingId = normalizeTrackingId(req.params.trackingId);
@@ -652,7 +645,13 @@ export function createProjectVerificationRouter(): express.Router {
         return;
       }
 
-      const publicData = publicProjSnap.data() as { archived?: boolean; status?: string };
+      const publicData = publicProjSnap.data() as {
+        archived?: boolean;
+        status?: string;
+        title?: string;
+        clientName?: string;
+        businessName?: string;
+      };
       if (publicData.archived || publicData.status === 'cancelled') {
         res.status(403).json({
           error: 'New edit requests are closed because this project is archived or cancelled.',
@@ -693,6 +692,38 @@ export function createProjectVerificationRouter(): express.Router {
       });
 
       await batch.commit();
+
+      // Notify contact@vincentwebagency.com via Resend (non-blocking if email has a transient error)
+      try {
+        const privateProjSnap = await db
+          .collection('projects')
+          .where('trackingId', '==', trackingId)
+          .limit(1)
+          .get();
+        const privateData = privateProjSnap.empty
+          ? {}
+          : (privateProjSnap.docs[0].data() as {
+              clientEmail?: string;
+              clientName?: string;
+              businessName?: string;
+              title?: string;
+            });
+
+        await sendAdminRevisionRequestNotification({
+          trackingId,
+          projectTitle: String(privateData.title || publicData.title || trackingId),
+          clientName: String(privateData.clientName || publicData.clientName || ''),
+          businessName: String(privateData.businessName || publicData.businessName || ''),
+          clientEmail: String(privateData.clientEmail || '').trim(),
+          requestTitle: title,
+          affectedSection,
+          description,
+          attachmentUrl,
+          attachmentName,
+        });
+      } catch (mailErr) {
+        console.error('Failed to send admin edit request notification email:', mailErr);
+      }
 
       const nowIso = new Date().toISOString();
       res.status(201).json({

@@ -71,6 +71,7 @@ import { getLocationBySlug, isLocationSlug, locations } from './data/locations';
 import { featuredProject, portfolioCategories, portfolioProjects } from './data/portfolio';
 import { PageSeo } from './seo/PageSeo';
 import { getMapsEmbedUrl, getServiceArea, getSiteUrl, SITE_NAME } from './seo/site';
+import { submitWebsiteForm } from './services/formSubmissionService';
 
 const SectionHeading = ({ children, light = false }: { children: ReactNode, light?: boolean }) => (
   <motion.h2 
@@ -204,6 +205,7 @@ export default function App() {
     pathname === '/referral-program' || pathname === '/referrals';
   const isReferralDashboard = pathname === '/referral-dashboard';
   const isAdminProjects = pathname === '/admin/projects';
+  const isAdminForms = pathname === '/admin/forms' || pathname === '/admin/inquiries';
   const isAdminReferrals = pathname === '/admin/referrals' || pathname === '/admin';
   const isTrackProject =
     pathname === '/track-project' ||
@@ -227,9 +229,12 @@ export default function App() {
     websiteType: '',
     otherWebsiteType: '',
     business: '',
-    referralCode: ''
+    referralCode: '',
+    website_hp: ''
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isContactSubmitting, setIsContactSubmitting] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const scrollToHash = (hash: string) => {
@@ -295,49 +300,51 @@ export default function App() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    
-    // Replace with your Formspree ID. You can sign up at formspree.io 
-    // with the unique ID they give you for your form.
-    const FORMSPREE_ID = "mkoylqby"; 
-    
-    const data = new FormData();
-    data.append('name', formData.name);
-    data.append('business', formData.business);
-    data.append('phone', formData.phone);
-    data.append('email', formData.email);
-    data.append('websiteType', formData.websiteType === 'Other' ? formData.otherWebsiteType : formData.websiteType);
-    if (formData.referralCode.trim()) {
-      data.append('referralCode', formData.referralCode.trim().toUpperCase());
-    }
+    setContactError(null);
+    setIsContactSubmitting(true);
+
+    const resolvedWebsiteType =
+      formData.websiteType === 'Other' ? formData.otherWebsiteType.trim() : formData.websiteType;
 
     try {
-      const response = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
-        method: "POST",
-        body: data,
-        headers: {
-          'Accept': 'application/json'
-        }
+      await submitWebsiteForm({
+        formType: 'contact',
+        categorySlug: 'contact',
+        categoryName: 'Contact Form',
+        fullName: formData.name.trim(),
+        businessName: formData.business.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        referralCode: formData.referralCode.trim().toUpperCase(),
+        sourcePath: pathname || '/',
+        answers: [
+          ...(resolvedWebsiteType
+            ? [{ label: 'Website Type Requested', value: resolvedWebsiteType }]
+            : []),
+        ],
+        website_hp: formData.website_hp,
       });
 
-      if (response.ok) {
-        setIsSubmitted(true);
-        setFormData({
-          name: '',
-          phone: '',
-          email: '',
-          websiteType: '',
-          otherWebsiteType: '',
-          business: '',
-          referralCode: ''
-        });
-      } else {
-        const errorData = await response.json();
-        const errorMessage = errorData.errors ? errorData.errors.map((err: any) => err.message).join(', ') : "Submission failed";
-        alert(`Issue: ${errorMessage}. Please check if your Formspree form is confirmed or check the browser console for details.`);
-      }
+      setIsSubmitted(true);
+      setFormData({
+        name: '',
+        phone: '',
+        email: '',
+        websiteType: '',
+        otherWebsiteType: '',
+        business: '',
+        referralCode: '',
+        website_hp: ''
+      });
     } catch (error) {
-      console.error("Submission error:", error);
-      alert("Network error mapping to Formspree. Please try again or check your internet connection.");
+      console.error('Submission error:', error);
+      setContactError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to send your message right now. Please try again or call 862-335-4700.'
+      );
+    } finally {
+      setIsContactSubmitting(false);
     }
   };
 
@@ -394,6 +401,7 @@ export default function App() {
     !isReferralDashboard &&
     !isAdminReferrals &&
     !isAdminProjects &&
+    !isAdminForms &&
     !slugValid &&
     !locationValid
   ) {
@@ -460,82 +468,115 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-orange-100 selection:text-orange-900 flex flex-col">
       {/* Navigation */}
-      <nav 
-        className={`sticky top-0 left-0 right-0 z-50 transition-all duration-300 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 md:px-8 py-3 md:py-4 flex justify-between items-center shrink-0`}
+      <nav
+        className={`sticky top-0 left-0 right-0 z-50 transition-all duration-300 bg-white/90 backdrop-blur-md border-b border-slate-100 px-4 md:px-6 xl:px-8 py-3 flex justify-between items-center gap-4 xl:gap-6 shrink-0`}
       >
-        <div className="flex items-center gap-2 md:gap-3">
+        <div className="flex items-center gap-2 md:gap-3 shrink-0">
           <Link to="/" className="shrink-0" aria-label={`${SITE_NAME} home`}>
             <img
               src={vincentLogo}
               alt="Vincent Web Agency — local business website design and lead generation"
-              className="h-9 w-auto max-w-[min(200px,42vw)] md:h-11 md:max-w-[240px] object-contain object-left shrink-0"
+              className="h-9 w-auto max-w-[min(180px,40vw)] md:h-10 md:max-w-[200px] object-contain object-left shrink-0"
               loading="lazy"
               decoding="async"
               width={240}
               height={48}
             />
           </Link>
-          <div className="flex flex-col md:flex-row md:items-center leading-tight md:gap-1.5">
-            <span className="font-black text-sm md:text-xl tracking-tight text-blue-950 font-display uppercase md:normal-case">
+          <div className="flex flex-col md:flex-row md:items-center leading-tight md:gap-1.5 whitespace-nowrap">
+            <span className="font-black text-sm md:text-lg xl:text-xl tracking-tight text-blue-950 font-display uppercase md:normal-case">
               Vincent
             </span>
-            <span className="font-bold text-[10px] md:text-xl tracking-tight text-blue-700 font-display uppercase md:normal-case md:font-medium">
+            <span className="font-bold text-[10px] md:text-lg xl:text-xl tracking-tight text-blue-700 font-display uppercase md:normal-case md:font-medium">
               Web Agency
             </span>
           </div>
         </div>
-        
-        {/* Desktop Nav Links */}
-        <div className="hidden lg:flex gap-6 xl:gap-8 text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
-          {navLinks.map((link) =>
-            link.to ? (
-              <Link
-                key={link.name}
-                to={link.to}
-                className={`hover:text-blue-600 transition-colors uppercase whitespace-nowrap ${
-                  link.to === pathname ||
-                  (link.to === '/track-project' && isTrackProject) ||
-                  (link.to === '/referral-program' &&
-                    (isReferralProgram || isReferralDashboard || isAdminReferrals || isAdminProjects))
-                    ? 'text-blue-600'
-                    : ''
-                }`}
-              >
-                {link.name}
-              </Link>
-            ) : (
-              <button
-                key={link.name}
-                type="button"
-                onClick={() => handleNavLinkClick(link as { name: string; href: string })}
-                className="hover:text-blue-600 transition-colors uppercase cursor-pointer"
-              >
-                {link.name}
-              </button>
-            ),
-          )}
+
+        {/* Desktop Nav Links — Elegant Two-Row Centered Stack */}
+        <div className="hidden lg:flex flex-col items-center justify-center gap-1.5 min-w-0">
+          {[
+            [
+              { name: 'Home', to: '/' },
+              { name: 'Portfolio', to: '/portfolio' },
+              { name: 'Services', href: '#services' },
+              { name: 'About', href: '#about' },
+              { name: 'Contact', to: '/contact' },
+              { name: 'Forms', to: '/forms' },
+            ],
+            [
+              { name: 'Who We Help', href: '#who-we-help' },
+              { name: 'Pricing', href: '#pricing' },
+              { name: 'Track My Project', to: '/track-project' },
+              { name: 'Referral Program', to: '/referral-program' },
+            ],
+          ].map((row, rowIdx) => (
+            <div
+              key={rowIdx}
+              className={`flex items-center justify-center gap-x-5 xl:gap-x-7 text-[11px] font-extrabold uppercase tracking-[0.12em] ${
+                rowIdx === 0
+                  ? 'text-slate-600'
+                  : 'text-slate-500 pt-1.5 border-t border-slate-100'
+              }`}
+            >
+              {row.map((link) => {
+                const isActive =
+                  Boolean(link.to) &&
+                  (link.to === pathname ||
+                    (link.to === '/track-project' && isTrackProject) ||
+                    (link.to === '/forms' && (isFormsPage || slugValid)) ||
+                    (link.to === '/referral-program' &&
+                      (isReferralProgram ||
+                        isReferralDashboard ||
+                        isAdminReferrals ||
+                        isAdminProjects ||
+                        isAdminForms)));
+
+                return link.to ? (
+                  <Link
+                    key={link.name}
+                    to={link.to}
+                    className={`inline-flex items-center whitespace-nowrap leading-none py-0.5 hover:text-blue-600 transition-colors ${
+                      isActive ? 'text-blue-600' : ''
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                ) : (
+                  <button
+                    key={link.name}
+                    type="button"
+                    onClick={() => handleNavLinkClick(link as { name: string; href: string })}
+                    className="inline-flex items-center whitespace-nowrap leading-none py-0.5 hover:text-blue-600 transition-colors uppercase cursor-pointer"
+                  >
+                    {link.name}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
 
-        <div className="flex items-center gap-2 md:gap-3">
+        <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
           {user && (
             <button
               type="button"
               onClick={handleGlobalLogout}
-              className="px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-200 text-slate-700 rounded-full text-[10px] md:text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 hover:border-red-300 hover:text-red-700 transition-all cursor-pointer whitespace-nowrap"
+              className="px-3 py-2 md:px-3.5 md:py-2 bg-white border border-slate-200 text-slate-700 rounded-full text-[10px] md:text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 hover:border-red-300 hover:text-red-700 transition-all cursor-pointer whitespace-nowrap"
             >
-              <LogOut size={14} />
+              <LogOut size={13} />
               <span>Log Out</span>
             </button>
           )}
-          <a 
+          <a
             href="tel:8623354700"
-            className="px-4 py-2 md:px-6 md:py-2.5 bg-blue-950 text-white rounded-full text-[10px] md:text-sm font-black uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-blue-950/20 hover:bg-blue-900 transition-all active:scale-95 whitespace-nowrap"
+            className="px-4 py-2 md:px-5 md:py-2.5 bg-blue-950 text-white rounded-full text-[10px] md:text-xs font-black uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-blue-950/20 hover:bg-blue-900 transition-all active:scale-95 whitespace-nowrap"
           >
-            <Phone size={14} className="md:w-4 md:h-4" />
+            <Phone size={14} />
             <span className="hidden xs:inline">Call Now</span>
           </a>
-          
-          <button 
+
+          <button
             className="w-9 h-9 md:w-10 md:h-10 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-center text-slate-600 hover:bg-white hover:border-blue-200 lg:hidden transition-all"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label="Toggle Menu"
@@ -787,6 +828,24 @@ export default function App() {
                     </div>
 
                     <form className="grid grid-cols-2 gap-3" onSubmit={handleSubmit}>
+                      <input
+                        type="text"
+                        name="website_hp"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                        value={formData.website_hp}
+                        onChange={handleInputChange}
+                        className="hidden"
+                      />
+                      {contactError && (
+                        <div
+                          role="alert"
+                          className="col-span-2 rounded-xl border border-red-400/40 bg-red-500/15 px-3.5 py-2.5 text-xs font-semibold text-red-200"
+                        >
+                          {contactError}
+                        </div>
+                      )}
                       <input 
                         type="text" 
                         name="name"
@@ -888,8 +947,12 @@ export default function App() {
                         />
                       </div>
 
-                      <button type="submit" className="col-span-2 py-4 bg-blue-600 hover:bg-blue-700 rounded-xl text-xs font-extrabold uppercase tracking-[0.2em] transition-all active:scale-[0.98] mt-1 shadow-lg shadow-blue-900/50">
-                        Send Message & Submit
+                      <button
+                        type="submit"
+                        disabled={isContactSubmitting}
+                        className="col-span-2 py-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl text-xs font-extrabold uppercase tracking-[0.2em] transition-all active:scale-[0.98] mt-1 shadow-lg shadow-blue-900/50 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        {isContactSubmitting ? 'Sending Message...' : 'Send Message & Submit'}
                       </button>
                     </form>
                   </>
@@ -1445,8 +1508,12 @@ export default function App() {
         {isTrackProject && <TrackProjectPage />}
         {isReferralProgram && <ReferralProgramPage />}
         {isReferralDashboard && <MemberReferralDashboardPage />}
-        {(isAdminReferrals || isAdminProjects) && (
-          <AdminReferralDashboard initialSection={isAdminProjects ? 'projects' : 'referrals'} />
+        {(isAdminReferrals || isAdminProjects || isAdminForms) && (
+          <AdminReferralDashboard
+            initialSection={
+              isAdminProjects ? 'projects' : isAdminForms ? 'forms' : 'referrals'
+            }
+          />
         )}
       </main>
 
@@ -1477,7 +1544,7 @@ export default function App() {
 
                   <div className="mt-6 pb-6 border-b border-slate-100">
                     <span className="text-xs font-bold uppercase tracking-widest text-slate-400 block mb-1">
-                      Price
+                      Starting at
                     </span>
                     <div className="text-4xl md:text-5xl font-display font-extrabold text-blue-950 tabular-nums">
                       $300
