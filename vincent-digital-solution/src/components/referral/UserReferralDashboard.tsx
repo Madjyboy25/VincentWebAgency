@@ -137,7 +137,7 @@ export default function UserReferralDashboard({
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700">
           <XCircle size={14} aria-hidden="true" />
-          Rejected
+          Cancelled
         </span>
       );
     }
@@ -342,6 +342,12 @@ export default function UserReferralDashboard({
                         <p className="text-xs text-slate-500 mt-0.5">
                           Referred {formatTimestamp(item.createdAt)}
                         </p>
+                        {item.status === 'rejected' && item.rejectionReason && (
+                          <div className="mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900 max-w-md">
+                            <span className="font-bold text-red-800">Cancellation reason: </span>
+                            <span className="whitespace-pre-wrap">{item.rejectionReason}</span>
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
                         {isLegacy ? (

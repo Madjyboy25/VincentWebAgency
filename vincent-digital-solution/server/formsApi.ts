@@ -9,6 +9,7 @@ import {
   isValidEmail,
   sendTransactionalEmail,
 } from './serverUtils.ts';
+import { notifyReferrerOnCodeProvided } from './referralsApi.ts';
 
 interface AnswerItem {
   label: string;
@@ -315,6 +316,19 @@ export function createFormsRouter(): express.Router {
       }
     } catch (mailErr) {
       console.error('Failed to send form notification email:', mailErr);
+    }
+
+    // 3. If the business provided a referral code, also email the referrer
+    if (db && referralCode) {
+      try {
+        await notifyReferrerOnCodeProvided(db, {
+          referralCode,
+          businessName: businessName || fullName,
+          submitterEmail: email,
+        });
+      } catch (refMailErr) {
+        console.error('Failed to email referrer on form referralCode:', refMailErr);
+      }
     }
 
     if (!savedToDashboard && !emailSent) {

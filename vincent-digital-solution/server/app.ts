@@ -1,6 +1,7 @@
 import express, { type Express } from 'express';
 import { createFormsRouter } from './formsApi.ts';
 import { createProjectVerificationRouter } from './projectVerificationApi.ts';
+import { createReferralsRouter } from './referralsApi.ts';
 
 export function createApiApp(): Express {
   const app = express();
@@ -13,6 +14,9 @@ export function createApiApp(): Express {
 
   // Mount Website Forms API (Contact + all 11 Industry Intake Forms -> Firestore + Resend)
   app.use('/api/forms', createFormsRouter());
+
+  // Mount Referral Email Notifications API (Verified Admin Only)
+  app.use('/api/referrals', createReferralsRouter());
 
   return app;
 }

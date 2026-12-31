@@ -29,6 +29,7 @@ import AdminProjectsSection from '../projects/AdminProjectsSection';
 import {
   approveReferral,
   markReferralAsPaid,
+  notifyReferrerEmail,
   rejectReferral,
   subscribeToAllReferrals,
   subscribeToAllUsers,
@@ -315,7 +316,17 @@ export default function AdminReferralDashboard({
     setProcessingAction(true);
     try {
       await approveReferral(user.uid, approveTarget.id);
-      notify('success', 'Referral approved and commission preserved in the ledger.');
+      const idToken = await user.getIdToken();
+      const emailed = await notifyReferrerEmail(idToken, {
+        event: 'approved',
+        referralId: approveTarget.id,
+      });
+      notify(
+        'success',
+        emailed
+          ? 'Referral approved, commission preserved in ledger, and approval email sent to the referrer.'
+          : 'Referral approved and commission preserved in the ledger.'
+      );
       setApproveTarget(null);
     } catch (err) {
       notify('error', formatFirebaseError(err));
@@ -326,10 +337,25 @@ export default function AdminReferralDashboard({
 
   const handleConfirmReject = async () => {
     if (!rejectTarget || !user) return;
+    const trimmedReason = rejectReason.trim();
+    if (trimmedReason.length < 3) {
+      notify('error', 'Please enter why this referral is being cancelled before confirming.');
+      return;
+    }
     setProcessingAction(true);
     try {
-      await rejectReferral(user.uid, rejectTarget.id, rejectReason);
-      notify('info', 'Referral rejected.');
+      await rejectReferral(user.uid, rejectTarget.id, trimmedReason);
+      const idToken = await user.getIdToken();
+      const emailed = await notifyReferrerEmail(idToken, {
+        event: 'rejected',
+        referralId: rejectTarget.id,
+      });
+      notify(
+        'info',
+        emailed
+          ? 'Referral cancelled, reason saved to the referrer dashboard, and email sent.'
+          : 'Referral cancelled and reason saved to the referrer dashboard.'
+      );
       setRejectTarget(null);
       setRejectReason('');
     } catch (err) {
@@ -943,7 +969,7 @@ export default function AdminReferralDashboard({
                                         }}
                                         className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 cursor-pointer"
                                       >
-                                        Reject
+                                        Cancel
                                       </button>
                                     </>
                                   )}
@@ -1577,7 +1603,7 @@ export default function AdminReferralDashboard({
         </div>
       )}
 
-      {/* Modal: Reject Confirmation */}
+      {/* Modal: Cancel / Reject Confirmation */}
       {rejectTarget && (
         <div
           role="dialog"
@@ -1585,27 +1611,33 @@ export default function AdminReferralDashboard({
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
         >
           <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h3 className="text-lg font-display font-bold text-red-900">Reject Referral?</h3>
+            <h3 className="text-lg font-display font-bold text-red-900">Cancel Referral?</h3>
             <p className="text-sm text-slate-600">
-              Rejecting <strong>{rejectTarget.referredBusinessName}</strong> sets the commission to{' '}
-              <strong>$0.00</strong> and marks payment as <strong>Not eligible</strong>. A rejected
+              Cancelling <strong>{rejectTarget.referredBusinessName}</strong> sets the commission to{' '}
+              <strong>$0.00</strong> and marks payment as <strong>Not eligible</strong>. A cancelled
               referral cannot be approved afterward.
             </p>
             <div>
               <label
                 htmlFor="reject-reason-input"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-bold text-slate-800 mb-1.5"
               >
-                Rejection Reason (optional)
+                Why is this referral being cancelled? <span className="text-red-600">*</span>
               </label>
               <textarea
                 id="reject-reason-input"
-                rows={3}
+                rows={4}
+                required
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="e.g. Prospect did not move forward with a project."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-950 focus:bg-white focus:outline-none"
+                placeholder="Type the reason clearly (e.g. Prospect decided not to move forward with the website project)."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-red-600 focus:bg-white focus:outline-none"
               />
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                This reason is required — it will be emailed directly to{' '}
+                <strong>{rejectTarget.referrerName}</strong> ({rejectTarget.referrerEmail}) and
+                displayed in their Member Referral Dashboard.
+              </p>
             </div>
             <div className="flex justify-end gap-2.5 pt-2">
               <button
@@ -1614,16 +1646,16 @@ export default function AdminReferralDashboard({
                 onClick={() => setRejectTarget(null)}
                 className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                Cancel
+                Keep Referral
               </button>
               <button
                 type="button"
-                disabled={processingAction}
+                disabled={processingAction || rejectReason.trim().length < 3}
                 onClick={handleConfirmReject}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-red-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-800 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {processingAction ? <Loader2 size={14} className="animate-spin" /> : null}
-                Confirm Rejection
+                Cancel &amp; Email Referrer
               </button>
             </div>
           </div>

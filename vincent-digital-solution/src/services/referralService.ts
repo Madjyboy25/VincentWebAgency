@@ -708,8 +708,15 @@ export async function approveReferral(adminUid: string, referralId: string): Pro
 export async function rejectReferral(
   adminUid: string,
   referralId: string,
-  rejectionReason = ''
+  rejectionReason: string
 ): Promise<void> {
+  const trimmedReason = rejectionReason.trim().slice(0, 500);
+  if (trimmedReason.length < 3) {
+    throw new ReferralAppError(
+      'Please enter why this referral is being cancelled (at least 3 characters).'
+    );
+  }
+
   const referralRef = doc(db, 'referrals', referralId);
 
   await runTransaction(db, async (tx) => {
@@ -720,7 +727,7 @@ export async function rejectReferral(
     const referral = referralSnap.data() as ReferralRecord;
 
     if (referral.status !== 'pending') {
-      throw new ReferralAppError('Only pending referrals can be rejected.');
+      throw new ReferralAppError('Only pending referrals can be cancelled/rejected.');
     }
 
     const viewRef = doc(db, 'referralViews', referral.referrerId, 'items', referralId);
@@ -731,7 +738,7 @@ export async function rejectReferral(
       commissionAmount: 0,
       rewardAmount: 0,
       paymentStatus: 'not_eligible',
-      rejectionReason: rejectionReason.trim().slice(0, 500),
+      rejectionReason: trimmedReason,
       rejectedAt: serverTimestamp(),
       rejectedBy: adminUid,
     });
@@ -742,6 +749,8 @@ export async function rejectReferral(
         commissionAmount: 0,
         rewardAmount: 0,
         paymentStatus: 'not_eligible',
+        rejectionReason: trimmedReason,
+        rejectedAt: serverTimestamp(),
       });
     } else {
       tx.set(
@@ -751,12 +760,34 @@ export async function rejectReferral(
           commissionAmount: 0,
           rewardAmount: 0,
           paymentStatus: 'not_eligible',
+          rejectionReason: trimmedReason,
           approvedAt: null,
+          rejectedAt: serverTimestamp() as unknown as null,
           paidAt: null,
         })
       );
     }
   });
+}
+
+export async function notifyReferrerEmail(
+  idToken: string,
+  params: { event: 'registered' | 'approved' | 'rejected'; referralId: string }
+): Promise<boolean> {
+  try {
+    const response = await fetch('/api/referrals/notify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(params),
+    });
+    return response.ok;
+  } catch (err) {
+    console.error('notifyReferrerEmail error:', err);
+    return false;
+  }
 }
 
 export async function markReferralAsPaid(

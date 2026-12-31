@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { cert, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
+import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import nodemailer from 'nodemailer';
 
@@ -60,14 +61,14 @@ export function sanitizeHeaderValue(value: string): string {
   return String(value ?? '').replace(/[\r\n]+/g, ' ').trim();
 }
 
-export function getAdminFirestore(): Firestore | null {
+function ensureAdminApp(): boolean {
   if (getApps().length > 0) {
-    return getFirestore();
+    return true;
   }
 
   const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
   if (!rawServiceAccount) {
-    return null;
+    return false;
   }
 
   try {
@@ -78,11 +79,21 @@ export function getAdminFirestore(): Firestore | null {
     initializeApp({
       credential: cert(parsed),
     });
-    return getFirestore();
+    return true;
   } catch (err) {
     console.error('Failed to initialize Firebase Admin SDK:', err);
-    return null;
+    return false;
   }
+}
+
+export function getAdminFirestore(): Firestore | null {
+  if (!ensureAdminApp()) return null;
+  return getFirestore();
+}
+
+export function getAdminAuth(): Auth | null {
+  if (!ensureAdminApp()) return null;
+  return getAuth();
 }
 
 export function serializeTimestamp(val: unknown): string | null {

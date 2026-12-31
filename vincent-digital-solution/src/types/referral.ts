@@ -95,10 +95,12 @@ export interface ReferralViewItem {
   clientPaymentStatus?: ClientPaymentStatus;
   status: ReferralStatus;
   paymentStatus: PaymentStatus;
+  rejectionReason?: string;
   createdAt?: Timestamp | null;
   completedAt?: Timestamp | null;
   clientPaidAt?: Timestamp | null;
   approvedAt?: Timestamp | null;
+  rejectedAt?: Timestamp | null;
   paidAt?: Timestamp | null;
 }
 

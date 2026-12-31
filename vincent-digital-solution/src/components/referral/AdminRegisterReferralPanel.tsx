@@ -8,7 +8,12 @@ import {
   SearchCheck,
   UserCheck,
 } from 'lucide-react';
-import { registerReferral, verifyReferralCode } from '../../services/referralService';
+import { useAuth } from '../../context/AuthContext';
+import {
+  notifyReferrerEmail,
+  registerReferral,
+  verifyReferralCode,
+} from '../../services/referralService';
 import type { VerifiedReferrerResult } from '../../types/referral';
 import {
   calculateReferralPricing,
@@ -28,6 +33,7 @@ export default function AdminRegisterReferralPanel({
   onRegistered,
   onNotify,
 }: AdminRegisterReferralPanelProps) {
+  const { user } = useAuth();
   const [codeInput, setCodeInput] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [verification, setVerification] = useState<VerifiedReferrerResult | null>(null);
@@ -113,7 +119,21 @@ export default function AdminRegisterReferralPanel({
         originalProjectPrice: parsedOriginalPrice,
       });
 
-      onNotify('success', 'Referral registered successfully as Pending.');
+      let emailed = false;
+      if (user) {
+        const idToken = await user.getIdToken();
+        emailed = await notifyReferrerEmail(idToken, {
+          event: 'registered',
+          referralId,
+        });
+      }
+
+      onNotify(
+        'success',
+        emailed
+          ? 'Referral registered as Pending and confirmation email sent to the referrer.'
+          : 'Referral registered successfully as Pending.'
+      );
       setCodeInput('');
       setVerification(null);
       setBusinessName('');

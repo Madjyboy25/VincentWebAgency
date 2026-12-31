@@ -313,6 +313,7 @@ service cloud.firestore {
 
     function validReferralReject(referralId) {
       let data = request.resource.data;
+      let viewAfter = getAfter(/databases/$(database)/documents/referralViews/$(resource.data.referrerId)/items/$(referralId)).data;
       return isAdmin()
         && resource.data.status == 'pending'
         && data.status == 'rejected'
@@ -320,7 +321,9 @@ service cloud.firestore {
         && data.rewardAmount == 0
         && data.paymentStatus == 'not_eligible'
         && data.rejectedBy == request.auth.uid
-        && isValidOptionalString(data.rejectionReason, 500)
+        && data.rejectionReason is string
+        && data.rejectionReason.size() >= 3
+        && data.rejectionReason.size() <= 500
         && data.diff(resource.data).affectedKeys().hasOnly([
           'status',
           'commissionAmount',
@@ -330,7 +333,8 @@ service cloud.firestore {
           'rejectedAt',
           'rejectedBy'
         ])
-        && getAfter(/databases/$(database)/documents/referralViews/$(resource.data.referrerId)/items/$(referralId)).data.status == 'rejected';
+        && viewAfter.status == 'rejected'
+        && viewAfter.rejectionReason == data.rejectionReason;
     }
 
     function validReferralMarkPaid(referralId) {
@@ -410,12 +414,15 @@ service cloud.firestore {
           'clientPaymentStatus',
           'status',
           'paymentStatus',
+          'rejectionReason',
           'createdAt',
           'completedAt',
           'clientPaidAt',
           'approvedAt',
+          'rejectedAt',
           'paidAt'
         ])
+        && (!('rejectionReason' in data) || isValidOptionalString(data.rejectionReason, 500))
         && !('businessOwnerEmail' in data)
         && !('businessOwnerPhone' in data)
         && data.status in ['pending', 'approved', 'rejected']
